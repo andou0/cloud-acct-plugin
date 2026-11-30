@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [],
+    "deny": [
+      "Read(~/.claude/envs/**)",
+      "Edit(~/.claude/envs/**)"
+    ]
+  }
+}

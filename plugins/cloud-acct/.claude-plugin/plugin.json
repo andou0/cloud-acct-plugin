@@ -1,0 +1,6 @@
+{
+  "name": "cloud-acct",
+  "version": "0.4.0",
+  "description": "会計業務の業務フォルダ（CLAUDE.md・スキル・claude/script）を決まった設計で作り、業務スキルを雛形から追加する",
+  "author": { "name": "cloud-acct" }
+}

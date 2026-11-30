@@ -1,0 +1,12 @@
+{
+  "name": "cloud-acct",
+  "description": "会計業務向け Claude Code プラグイン（試作）",
+  "owner": { "name": "cloud-acct" },
+  "plugins": [
+    {
+      "name": "cloud-acct",
+      "source": "./plugins/cloud-acct",
+      "description": "業務フォルダの作成（new-project）と業務スキルの追加（new-skill）"
+    }
+  ]
+}
