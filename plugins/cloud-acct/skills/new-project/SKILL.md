@@ -5,7 +5,7 @@ description: "新しい会社・業務フォルダを、決まったディレク
 
 # 新規プロジェクトの作成
 
-> プラグインのテンプレート（`${CLAUDE_PLUGIN_ROOT}/templates/project/`）の中身（`CLAUDE.md`・`.claude/`・`claude/`）を今の作業フォルダにコピーする。ID・パスワードの準備はしない（ログインが要る業務を `new-skill` で足すときに行う）（設計はテンプレートの `CLAUDE.md`「ディレクトリ設計」）
+> プラグインのテンプレート（`${CLAUDE_PLUGIN_ROOT}/templates/project/`）の中身（`CLAUDE.md`・`.claude/`・`claude/`）を今の作業フォルダにコピーする。ID・パスワードの準備はしない（ログインが要る業務を初めて行うときに `login-setup` スキルで行う）（設計はテンプレートの `CLAUDE.md`「ディレクトリ設計」）
 
 1. 今の作業フォルダ（Claude Code を起動したフォルダ）を業務フォルダとし、そこに作る（ユーザーには聞かない）
 2. 業務フォルダに `CLAUDE.md`・`.claude/skills/`・`claude/` のどれかが既にあれば、何も作らず停止してユーザーに報告する（上書きしない。`.claude/settings.local.json` だけなら Claude Code が許可の保存で作ったものなので、止めずに残す）
@@ -50,4 +50,4 @@ cp -Rn "${CLAUDE_PLUGIN_ROOT}/templates/project/" "{業務フォルダ}/"
 ````
 
 5. この会話で続けて作業するときは、Claude が作った `CLAUDE.md` を読んでから進める（次の会話からは自動で読み込まれる）。作った業務スキルが `/` の候補に出ないときは、同じフォルダで新しい会話を始めるよう伝える
-6. 新しい業務は `new-skill` スキルで `.claude/skills/{英語名}/SKILL.md` を作り、`CLAUDE.md` の目次に1行足す
+6. 新しい業務は `CLAUDE.md` の「全業務共通ルール」のとおり、`claude/tmp/tmp_SKILL.md` から `.claude/skills/{英語名}/SKILL.md` を作り、目次に1行足す

@@ -1,6 +1,12 @@
-# ID・パスワードの用意（ログインが要る業務を初めて足すとき）
+---
+name: login-setup
+description: "ID・パスワードでログインする業務（ネットバンキング・会計ソフトのサイトなど）を業務フォルダで初めて行う・作るときに、ID・パスワードを ~/.claude/envs/{略称}.env に安全に保存して使う準備をする。ほかのスキルから呼ぶ"
+user-invocable: false
+---
 
-> `new-skill` の手順 3-3 で「ログインする」と答えたときに、業務フォルダで1回だけ行う。業務フォルダに `claude/script/env_loader.py` が既にあれば何もしない（用意済み）
+# ID・パスワードの用意（ログインが要る業務を初めて行うとき）
+
+> ログインが要る業務を、業務フォルダで初めて実行する・スキルにするときに1回だけ行う。業務フォルダに `claude/script/env_loader.py` が既にあれば何もしない（用意済み）
 
 1. 次の文面で1問だけ聞く（質問は返信の最後に置く。推測で埋めない）。英小文字以外を含むときは、理由を1行添えて聞き直す
 
@@ -39,7 +45,7 @@ sed -i '' -e 's/__ENV_NAME__/{略称}/g' -e 's/{ENV_NAME}/{略称}/g' "{業務�
 | `~/.claude/envs/{略称}.env` | ID・パスワード | 各業務（`env_loader.py`） | 本プロジェクト専用 |
 ```
 
-5. 置き換え残し（`grep -n '__ENV_NAME__\|{ENV_NAME}' "{業務フォルダ}/claude/script/env_loader.py" "{業務フォルダ}/claude/script/set_env_value.py"`）が無いことを確かめ、次の文面をそのまま表示して `new-skill` の手順に戻る（`.env` は作らない。初めて入力したときに `env_loader.py` が作る）
+5. 置き換え残し（`grep -n '__ENV_NAME__\|{ENV_NAME}' "{業務フォルダ}/claude/script/env_loader.py" "{業務フォルダ}/claude/script/set_env_value.py"`）が無いことを確かめ、次の文面をそのまま表示して、元の業務の手順に戻る（`.env` は作らない。初めて入力したときに `env_loader.py` が作る）
 
 ```markdown
 ID・パスワードを使う準備をしました。

@@ -7,7 +7,7 @@
 - 未登録の変数は、Mac の入力画面（ダイアログ）で本人に聞き、.env に保存してから返す
 - 変数名に PASSWORD・PASS・SECRET・TOKEN を含むときは、入力文字を ●●● で隠す
 - 値は print しない・エラーメッセージにも入れない
-ENV_NAME は new-skill スキルが、ID・パスワードが要る業務を初めて足すときに置き換える。
+ENV_NAME は login-setup スキルが、ID・パスワードが要る業務を初めて行うときに置き換える。
 """
 import os
 import subprocess

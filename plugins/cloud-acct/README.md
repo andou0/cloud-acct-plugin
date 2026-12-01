@@ -3,8 +3,9 @@
 経理などの業務を Claude Code で行うための業務フォルダを、決まった設計で作るプラグイン。
 
 - `/cloud-acct:new-project` … 今のフォルダに業務フォルダの中身（CLAUDE.md・.claude/skills・claude/script・settings・in・out・tmp・archive）を作る。質問はしない
-- `/cloud-acct:new-skill` … 業務フォルダに新しい業務スキル（名前は英語。例: `bank-statement-mf-csv`）を雛形から作り、CLAUDE.md の目次に1行足す。ID・パスワードでログインする業務なら、そのときに1回だけ ID・パスワードを使う準備をする（会社の略称を聞き、`~/.claude/envs/{略称}.env` を使う設定にする。Claude はこのフォルダを読み書きできない設定にする）
 - `/cloud-acct:sales-invoice` … 業務フォルダの `claude/in/` の売上請求書PDFから、MF仕訳帳インポートCSVを `claude/out/` に作る。読み取り方と科目は会社ごとに `claude/settings/売上請求書.md` に登録する（初回は質問して決める）。プラグインを更新すると手順は新しくなり、登録した設定はそのまま残る
+- `cloud-acct:login-setup` … ID・パスワードでログインする業務を初めて行うときに、Claude が自動で使う（一覧には出ない）。会社の略称を聞き、ID・パスワードを `~/.claude/envs/{略称}.env` に保存して使う設定にする（Claude はこのフォルダを読み書きできない設定にする）
+- その会社だけの業務は「〇〇の業務をスキルにして」と伝えると、Claude が業務フォルダの `.claude/skills/` に作る（名前は英語。ひな形は `claude/tmp/tmp_SKILL.md`）
 
 必要なもの: macOS（Windows は現在未対応です）、python3。
 
