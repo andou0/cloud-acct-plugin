@@ -1,12 +1,12 @@
-"""売上請求書PDF → MF仕訳帳インポートCSV（cloud-acct プラグインの uriage-seikyusho スキルが使う）
+"""売上請求書PDF → MF仕訳帳インポートCSV（cloud-acct プラグインの sales-invoice スキルが使う）
 
 目印・科目は業務フォルダの claude/settings/売上請求書.md の表から読む（無ければ空の表で作る）。
 業務フォルダ = 引数で渡したフォルダ（省略時は今のフォルダ）。
 
 使い方:
-    python3 uriage_seikyusho_csv.py {業務フォルダ}          # claude/in/ のPDF（入力済_ 以外）を全部読み、CSVを作る（PDFの名前は変えない）
-    python3 uriage_seikyusho_csv.py {業務フォルダ} --done   # 前回CSVにしたPDFに 入力済_ を付ける
-    python3 uriage_seikyusho_csv.py {業務フォルダ} --text   # 各PDFの文字を表示する（目印を決めるとき用）
+    python3 sales_invoice_csv.py {業務フォルダ}          # claude/in/ のPDF（入力済_ 以外）を全部読み、CSVを作る（PDFの名前は変えない）
+    python3 sales_invoice_csv.py {業務フォルダ} --done   # 前回CSVにしたPDFに 入力済_ を付ける
+    python3 sales_invoice_csv.py {業務フォルダ} --text   # 各PDFの文字を表示する（目印を決めるとき用）
 止まるとき（CSVは作らない）: [pdfplumber] [PDFなし] [目印] [科目] [STOP]
 """
 import csv
@@ -32,7 +32,7 @@ ROOT = Path(args[0] if args else ".").expanduser().resolve()  # 業務フォル�
 IN_DIR = str(ROOT / "claude" / "in")
 OUT_DIR = str(ROOT / "claude" / "out")
 SETTINGS = ROOT / "claude" / "settings" / "売上請求書.md"
-LAST = ROOT / "claude" / "tmp" / "uriage_seikyusho_前回のPDF.txt"  # 前回CSVにしたPDFの名前（--done で使い、使ったら消す）
+LAST = ROOT / "claude" / "tmp" / "sales_invoice_前回のPDF.txt"  # 前回CSVにしたPDFの名前（--done で使い、使ったら消す）
 DONE = "入力済_"
 DONE_KEY = "PDFに入力済_を付ける"  # 設定ファイルの行。値は 付ける・付けない・未設定（行が無ければ 未設定）
 ITEMS = ["請求日", "請求書番号", "請求先", "小計", "消費税", "合計"]
@@ -40,7 +40,7 @@ NOT_USED = "なし"  # 目印が「なし」の項目は読まない（請求書
 JP = r"぀-ヿ一-鿿"
 SETTINGS_INIT = """# 売上請求書 MF仕訳帳CSV作成 の設定
 
-> この会社の売上請求書の読み取り方と科目。cloud-acct プラグインの `uriage-seikyusho` が読み、Claude が質問しながら書き込む
+> この会社の売上請求書の読み取り方と科目。cloud-acct プラグインの `sales-invoice` が読み、Claude が質問しながら書き込む
 > このファイルは直接直してもよい（次の実行から使われる）。直すときの注意:
 > - 「PDFに入力済_を付ける」「読み取りの目印」「科目の対応表」の行は消さない・名前を変えない
 > - 表は `|` 区切りのまま書き、表の途中に空行を入れない（セルの中に `|` は使えない）

@@ -1,5 +1,5 @@
 ---
-name: uriage-seikyusho
+name: sales-invoice
 description: "売上請求書 MF仕訳帳CSV作成。claude/in/ の売上請求書PDFを全部読み、MF仕訳帳インポートCSVを claude/out/ に作る。目印・科目は会社ごとに claude/settings/売上請求書.md に登録し、初回は読み取りの目印と科目をユーザーに質問して決める。「請求書からMFの仕訳を作って」「売上請求書のCSVを作って」と言われたら使う"
 ---
 
@@ -108,9 +108,9 @@ options:
 
 ```bash
 # claude/in/ の売上請求書PDFを全部読み、MF仕訳帳インポートCSVを作る（PDFの名前は変えない）
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/uriage_seikyusho_csv.py" "{業務フォルダ}"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sales_invoice_csv.py" "{業務フォルダ}"
 # 前回CSVにしたPDFに 入力済_ を付ける（設定が「付ける」のとき）
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/uriage_seikyusho_csv.py" "{業務フォルダ}" --done
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sales_invoice_csv.py" "{業務フォルダ}" --done
 # 各PDFの文字を表示する（目印を探すとき）
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/uriage_seikyusho_csv.py" "{業務フォルダ}" --text
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sales_invoice_csv.py" "{業務フォルダ}" --text
 ```

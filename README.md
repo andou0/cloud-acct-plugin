@@ -26,7 +26,7 @@ claude plugin update cloud-acct@cloud-acct
 ## 使い方
 
 1. 業務用の空のフォルダを Claude Code で開き、「新しい業務フォルダを作って」と伝える（`/cloud-acct:new-project`）
-2. 売上請求書のPDFを `claude/in/` に置き、「請求書からMFの仕訳を作って」と伝える（`/cloud-acct:uriage-seikyusho`）。初回は読み取り方と科目を質問して決め、`claude/settings/売上請求書.md` に残す
+2. 売上請求書のPDFを `claude/in/` に置き、「請求書からMFの仕訳を作って」と伝える（`/cloud-acct:sales-invoice`）。初回は読み取り方と科目を質問して決め、`claude/settings/売上請求書.md` に残す
 3. 新しい業務を足すときは「新しい業務スキルを作って」と伝える（`/cloud-acct:new-skill`）
 
 スキルの詳しい説明は [plugins/cloud-acct/README.md](plugins/cloud-acct/README.md)。

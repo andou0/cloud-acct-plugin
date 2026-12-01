@@ -6,7 +6,7 @@
     {
       "name": "cloud-acct",
       "source": "./plugins/cloud-acct",
-      "description": "業務フォルダの作成（new-project）・業務スキルの追加（new-skill）・売上請求書PDFからMF仕訳帳CSV（uriage-seikyusho）"
+      "description": "業務フォルダの作成（new-project）・業務スキルの追加（new-skill）・売上請求書PDFからMF仕訳帳CSV（sales-invoice）"
     }
   ]
 }
