@@ -1,28 +1,69 @@
-"""売上請求書PDF → MF仕訳帳インポートCSV（目印・科目は SKILL.md「売上請求書 MF仕訳帳CSV作成」の表から読む）
+"""売上請求書PDF → MF仕訳帳インポートCSV（cloud-acct プラグインの uriage-seikyusho スキルが使う）
+
+目印・科目は業務フォルダの claude/settings/売上請求書.md の表から読む（無ければ空の表で作る）。
+業務フォルダ = 引数で渡したフォルダ（省略時は今のフォルダ）。
 
 使い方:
-    python3 uriage_seikyusho_csv.py          # claude/in/ のPDF（入力済_ 以外）を全部読み、CSVを作り、PDFに 入力済_ を付ける
-    python3 uriage_seikyusho_csv.py --text   # 各PDFの文字を表示する（目印を決めるとき用）
-止まるとき（CSVは作らない）: [PDFなし] [目印] [科目] [STOP]
+    python3 uriage_seikyusho_csv.py {業務フォルダ}          # claude/in/ のPDF（入力済_ 以外）を全部読み、CSVを作る（PDFの名前は変えない）
+    python3 uriage_seikyusho_csv.py {業務フォルダ} --done   # 前回CSVにしたPDFに 入力済_ を付ける
+    python3 uriage_seikyusho_csv.py {業務フォルダ} --text   # 各PDFの文字を表示する（目印を決めるとき用）
+止まるとき（CSVは作らない）: [pdfplumber] [PDFなし] [目印] [科目] [STOP]
 """
 import csv
 import glob
 import os
 import re
 import sys
+from pathlib import Path
 
-import pdfplumber
+try:
+    import pdfplumber
+except ImportError:
+    raise SystemExit("[pdfplumber] このパソコンには、PDFの文字を読み取るためのライブラリ（pdfplumber）が入っていません。入れるコマンド: python3 -m pip install pdfplumber")
 
-import config
+PLUGIN = Path(__file__).resolve().parent.parent  # プラグインのフォルダ
+TEMPLATE = PLUGIN / "templates" / "project" / "claude" / "tmp" / "tmp_MF仕訳帳インポート用.csv"  # MF仕訳帳インポートの列
 
-SECTION = "売上請求書 MF仕訳帳CSV作成"
-IN_DIR = os.path.join(os.path.dirname(config.OUT_DIR), "in")
+OPTIONS = ("--text", "--done")
+args = [a for a in sys.argv[1:] if a not in OPTIONS]
+TEXT_ONLY = "--text" in sys.argv[1:]
+MARK_DONE = "--done" in sys.argv[1:]
+ROOT = Path(args[0] if args else ".").expanduser().resolve()  # 業務フォルダ
+IN_DIR = str(ROOT / "claude" / "in")
+OUT_DIR = str(ROOT / "claude" / "out")
+SETTINGS = ROOT / "claude" / "settings" / "売上請求書.md"
+LAST = ROOT / "claude" / "tmp" / "uriage_seikyusho_前回のPDF.txt"  # 前回CSVにしたPDFの名前（--done で使い、使ったら消す）
 DONE = "入力済_"
+DONE_KEY = "PDFに入力済_を付ける"  # 設定ファイルの行。値は 付ける・付けない・未設定（行が無ければ 未設定）
 ITEMS = ["請求日", "請求書番号", "請求先", "小計", "消費税", "合計"]
 NOT_USED = "なし"  # 目印が「なし」の項目は読まない（請求書番号だけ指定できる）
 JP = r"぀-ヿ一-鿿"
+SETTINGS_INIT = """# 売上請求書 MF仕訳帳CSV作成 の設定
+
+> この会社の売上請求書の読み取り方と科目。cloud-acct プラグインの `uriage-seikyusho` が読み、Claude が質問しながら書き込む
+> このファイルは直接直してもよい（次の実行から使われる）。直すときの注意:
+> - 「PDFに入力済_を付ける」「読み取りの目印」「科目の対応表」の行は消さない・名前を変えない
+> - 表は `|` 区切りのまま書き、表の途中に空行を入れない（セルの中に `|` は使えない）
+> - 請求先は、PDFに書いてある名前と1文字も違わずに書く（違うと別の請求先として、もう一度質問される）
+> - 摘要の `{請求先}`・`{請求月}`・`{請求書番号}` は `{}` ごと書く（CSVでは名前・月の数字・番号に置き換わる）。使わない補助科目は空にする
+> - 「PDFに入力済_を付ける:」の値は「付ける」か「付けない」（それ以外は「未設定」として、次回また聞かれる）
+> - 書き方が違うときは、CSVを作らずに止まる
+
+PDFに入力済_を付ける: 未設定
+
+読み取りの目印
+
+| 項目 | 目印の文字 |
+| ---- | ---------- |
+""" + "".join(f"| {i} |  |\n" for i in ["請求日", "請求書番号", "請求先", "小計", "消費税", "合計"]) + """
+科目の対応表
+
+| 請求先 | 借方科目 | 借方補助科目 | 貸方科目 | 貸方補助科目 | 摘要 |
+| ------ | -------- | ------------ | -------- | ------------ | ---- |
+"""
 MONTH = "{請求月}"  # 科目の対応表の摘要に書くと、請求日の月の数字に置き換える（「{請求月}月分」→「6月分」）
 INV_NO = "{請求書番号}"  # 科目の対応表の摘要に書くと、請求書番号に置き換える（書かなければ付けない）
+TO = "{請求先}"  # 科目の対応表の摘要に書くと、請求先の名前に置き換える（名前をそのまま書いてもよい）
 
 
 def pattern(item, mark):
@@ -38,6 +79,49 @@ def pattern(item, mark):
     return head + r"(?:[（(][^）)\n]*[）)]\s*)?[:：]?\s*[¥￥]?\s*([\d,]+)"  # 「消費税（10%） ¥ 1,300」のかっこ書きは読み飛ばす
 
 
+def table_after(title):
+    """設定ファイルで title で始まる行の後の表の、見出し・区切り行を除いたデータ行を [[列1, 列2, …], …] で返す"""
+    lines = SETTINGS.read_text(encoding="utf-8").split("\n")
+    pos = [i for i, l in enumerate(lines) if l.strip().startswith(title)]
+    if len(pos) != 1:
+        raise SystemExit(f"[STOP] claude/settings/{SETTINGS.name} に「{title}」の行が{'見つかりません' if not pos else f'{len(pos)}行あります'}")
+    table = []
+    for l in lines[pos[0] + 1:]:
+        if not l.strip():
+            if table:
+                break
+            continue
+        if not l.strip().startswith("|"):
+            break
+        table.append([c.strip() for c in l.strip().strip("|").split("|")])
+    if len(table) < 2:
+        raise SystemExit(f"[STOP] claude/settings/{SETTINGS.name} の「{title}」の後に表がありません")
+    return table[2:]
+
+
+def done_setting():
+    """設定ファイルの「PDFに入力済_を付ける」の値（付ける・付けない・未設定）"""
+    for l in SETTINGS.read_text(encoding="utf-8").split("\n"):
+        m = re.match(rf"\s*{DONE_KEY}\s*[:：]\s*(\S*)", l)
+        if m:
+            return m[1] if m[1] in ("付ける", "付けない") else "未設定"
+    return "未設定"
+
+
+def mark_done():
+    """前回CSVにしたPDFに 入力済_ を付ける"""
+    if not LAST.exists():
+        raise SystemExit("[STOP] 前回CSVにしたPDFの記録がありません（先にCSVを作ってください）")
+    names = [n for n in LAST.read_text(encoding="utf-8").split("\n") if n.strip()]
+    gone = [n for n in names if not os.path.exists(os.path.join(IN_DIR, n))]
+    if gone:
+        raise SystemExit(f"[STOP] claude/in/ に見当たらないPDFがあります（名前を変えていません）: {'、'.join(gone)}")
+    for n in names:
+        os.rename(os.path.join(IN_DIR, n), os.path.join(IN_DIR, DONE + n))
+        print(f"入力済: claude/in/{DONE + n}")
+    LAST.unlink()
+
+
 def pdfs():
     return sorted(p for p in glob.glob(os.path.join(IN_DIR, "*")) if p.lower().endswith(".pdf")
                   and not os.path.basename(p).startswith(DONE))
@@ -49,7 +133,7 @@ def text_of(path):
 
 
 def read_marks():
-    marks = {r[0]: (r[1] if len(r) > 1 else "") for r in config.md_table_after(SECTION, "読み取りの目印")}
+    marks = {r[0]: (r[1] if len(r) > 1 else "") for r in table_after("読み取りの目印")}
     unset = [i for i in ITEMS if not marks.get(i) or (marks[i] == NOT_USED and i != "請求書番号")]
     if unset:
         raise SystemExit(f"[目印] 「読み取りの目印」の表が未設定です: {'・'.join(unset)}")
@@ -84,7 +168,7 @@ def read_invoice(path, marks):
 
 def out_path(yyyymm):
     """同じ名前のCSVがあれば _2・_3 … を付ける（前のCSVを消さない）"""
-    base = os.path.join(config.OUT_DIR, f"{yyyymm}_MF仕訳帳インポート_売上請求書")
+    base = os.path.join(OUT_DIR, f"{yyyymm}_MF仕訳帳インポート_売上請求書")
     path, n = base + ".csv", 1
     while os.path.exists(path):
         n += 1
@@ -93,10 +177,15 @@ def out_path(yyyymm):
 
 
 def main():
+    if not (ROOT / "claude").is_dir():
+        raise SystemExit(f"[STOP] {ROOT} は業務フォルダではありません（claude/ がありません）。業務フォルダで起動するか、/cloud-acct:new-project で作ってください")
+    if MARK_DONE:
+        mark_done()
+        return
     files = pdfs()
     if not files:
         raise SystemExit(f"[PDFなし] claude/in/ に読むPDFがありません（{DONE} で始まるものは読みません）")
-    if sys.argv[1:] == ["--text"]:
+    if TEXT_ONLY:
         for p in files:
             print(f"===== {os.path.basename(p)} =====\n{text_of(p)}\n")
         return
@@ -104,6 +193,10 @@ def main():
     dup = [os.path.basename(p) for p in files if os.path.exists(os.path.join(IN_DIR, DONE + os.path.basename(p)))]
     if dup:
         raise SystemExit(f"[STOP] 同じ名前の {DONE} 付きPDFが既にあります（二重に取り込むおそれ）: {'、'.join(dup)}")
+    if not SETTINGS.exists():
+        SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+        SETTINGS.write_text(SETTINGS_INIT, encoding="utf-8")
+        print(f"設定ファイルを作りました: claude/settings/{SETTINGS.name}")
     marks = read_marks()
     invoices, missing = [], []
     for p in files:
@@ -120,13 +213,13 @@ def main():
         raise SystemExit("[STOP] 小計＋消費税＝合計になりません\n  " + "\n  ".join(
             f"{os.path.basename(i['file'])}: 小計 {i['subtotal']:,} ＋ 消費税 {i['tax']:,} ≠ 合計 {i['total']:,}" for i in bad))
 
-    accounts = {r[0]: r for r in config.md_table_after(SECTION, "科目の対応表")}
+    accounts = {r[0]: r for r in table_after("科目の対応表")}
     new = sorted({i["to"] for i in invoices if i["to"] not in accounts})
     if new:
         raise SystemExit("[科目] 科目の対応表に無い請求先があります\n  " + "\n  ".join(
             f"{t}（{'、'.join(os.path.basename(i['file']) for i in invoices if i['to'] == t)}）" for t in new))
 
-    with open(config.md_path(SECTION, "テンプレート"), encoding="utf-8-sig", newline="") as f:
+    with open(TEMPLATE, encoding="utf-8-sig", newline="") as f:
         header = next(csv.reader(f))
 
     ok_all = True
@@ -140,7 +233,7 @@ def main():
                 "取引No": str(n), "取引日": inv["date"],
                 "借方勘定科目": dr, "借方補助科目": dr_sub, "借方金額(円)": str(inv["total"]),
                 "貸方勘定科目": cr, "貸方補助科目": cr_sub, "貸方金額(円)": str(inv["total"]),
-                "摘要": " ".join(memo.replace(MONTH, str(inv["month"])).replace(INV_NO, inv["no"]).split()),
+                "摘要": " ".join(memo.replace(TO, inv["to"]).replace(MONTH, str(inv["month"])).replace(INV_NO, inv["no"]).split()),
             })
             rows.append(row)
         out = out_path(yyyymm)
@@ -166,13 +259,12 @@ def main():
         print(f"確認: PDFの合計金額 {want:,} ／ CSVの借方合計 {dr_sum:,} ／ 貸方合計 {cr_sum:,} → {'一致' if ok else '⚠️ 不一致'}")
         ok_all &= ok
     if not ok_all:
-        raise SystemExit("[STOP] 保存したCSVの件数・金額が請求書と合いません（PDFに 入力済_ は付けていません）")
+        raise SystemExit("[STOP] 保存したCSVの件数・金額が請求書と合いません")
 
     print("スキップ0件")
-    for inv in invoices:
-        dst = os.path.join(IN_DIR, DONE + os.path.basename(inv["file"]))
-        os.rename(inv["file"], dst)
-        print(f"入力済: claude/in/{os.path.basename(dst)}")
+    LAST.parent.mkdir(parents=True, exist_ok=True)
+    LAST.write_text("\n".join(os.path.basename(i["file"]) for i in invoices) + "\n", encoding="utf-8")
+    print(f"{DONE_KEY}: {done_setting()}（PDFの名前はまだ変えていません）")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 ---
 name: new-project
-description: "新しい会社・業務フォルダを、決まったディレクトリ設計（直下に CLAUDE.md・.claude/skills、claude/ の中に script・in・out・tmp・archive）で作る。新規プロジェクト・新しい関与先の立ち上げ時に使う"
+description: "新しい会社・業務フォルダを、決まったディレクトリ設計（直下に CLAUDE.md・.claude/skills、claude/ の中に script・in・out・tmp・archive）で作る。新規プロジェクト・新しい会社の業務を始めるときに使う"
 ---
 
 # 新規プロジェクトの作成
@@ -27,10 +27,8 @@ cd "{業務フォルダ}" && for f in CLAUDE.md .claude/skills claude .claude/se
 ```bash
 # テンプレートの中身を業務フォルダへコピーする（既存ファイルは上書きしない: -n）
 cp -Rn "${CLAUDE_PLUGIN_ROOT}/templates/project/" "{業務フォルダ}/"
-# 売上請求書スキルのフォルダ名を {接頭辞の値}-uriage-seikyusho にする
-mv "{業務フォルダ}/.claude/skills/__PREFIX__-uriage-seikyusho" "{業務フォルダ}/.claude/skills/{接頭辞の値}-uriage-seikyusho"
-# {接頭辞} を置き換える（CLAUDE.md・スキルの作り方.md・売上請求書スキル）
-sed -i '' -e 's/{接頭辞}/{接頭辞の値}/g' "{業務フォルダ}/CLAUDE.md" "{業務フォルダ}/claude/スキルの作り方.md" "{業務フォルダ}/.claude/skills/{接頭辞の値}-uriage-seikyusho/SKILL.md"
+# {接頭辞} を置き換える（CLAUDE.md・スキルの作り方.md）
+sed -i '' -e 's/{接頭辞}/{接頭辞の値}/g' "{業務フォルダ}/CLAUDE.md" "{業務フォルダ}/claude/スキルの作り方.md"
 ```
 
 5. 置き換え残し（`grep -rn '__PREFIX__\|{接頭辞}' "{業務フォルダ}/CLAUDE.md" "{業務フォルダ}/.claude" "{業務フォルダ}/claude"`）が無いことを確かめ、次の文面（外側の ```` の中身）をそのまま表示して終了する（木の図はコードブロックのまま出す。置き換え残し・残した既存の `settings.local.json` があれば書き足す）
@@ -48,13 +46,14 @@ sed -i '' -e 's/{接頭辞}/{接頭辞の値}/g' "{業務フォルダ}/CLAUDE.md
     ├── script/           業務を自動で行うプログラム（Claudeが使用）
     ├── in/               処理に使う元データ（ユーザーが置き、Claudeが読む）
     ├── out/              Claude が作った CSV などの出力（Claudeが作り、ユーザーが使う）
+    ├── settings/         この会社の設定（請求書の読み取り方・科目など。Claudeが質問しながら書く）
     ├── tmp/              作業途中のファイル・ひな形（ユーザー・Claudeが使用）
     ├── archive/          使わなくなった業務の手順書の保管場所（ユーザー・Claudeが使用）
     └── スキルの作り方.md   業務を手順書（スキル）にする方法
 ```
 
 **次にやること**
-1. 売上請求書のPDFを `claude/in/` に置いて、「請求書からMFの仕訳を作って」と伝えてみてください。初回は、請求書の読み取り方と科目を質問します。答えると、MF にインポートできる仕訳帳CSVが `claude/out/` にできます
+1. 売上請求書のPDFを `claude/in/` に置いて、「請求書からMFの仕訳を作って」と伝えてみてください。初回は、請求書の読み取り方と科目を質問し、`claude/settings/` に登録します。答えると、MF にインポートできる仕訳帳CSVが `claude/out/` にできます
 2. ご自身の業務をスキルにする方法は「スキルの作り方を教えて」と伝えると表示されます
 
 **※ チャットに書いた内容は、このパソコンと Anthropic のサーバーに保存されます。ID・パスワードなどの機密情報はチャットに書かないでください。**

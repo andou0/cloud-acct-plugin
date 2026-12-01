@@ -1,12 +1,12 @@
 {
   "name": "cloud-acct",
-  "description": "会計業務向け Claude Code プラグイン（試作）",
+  "description": "業務フォルダの作成と経理業務のスキルをまとめた Claude Code プラグイン（試作）",
   "owner": { "name": "cloud-acct" },
   "plugins": [
     {
       "name": "cloud-acct",
       "source": "./plugins/cloud-acct",
-      "description": "業務フォルダの作成（new-project）と業務スキルの追加（new-skill）"
+      "description": "業務フォルダの作成（new-project）・業務スキルの追加（new-skill）・売上請求書PDFからMF仕訳帳CSV（uriage-seikyusho）"
     }
   ]
 }
