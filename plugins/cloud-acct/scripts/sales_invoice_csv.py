@@ -4,9 +4,11 @@
 業務フォルダ = 引数で渡したフォルダ（省略時は今のフォルダ）。
 
 使い方:
-    python3 sales_invoice_csv.py {業務フォルダ}          # claude/in/ のPDF（入力済_ 以外）を全部読み、CSVを作る（PDFの名前は変えない）
-    python3 sales_invoice_csv.py {業務フォルダ} --done   # 前回CSVにしたPDFに 入力済_ を付ける
-    python3 sales_invoice_csv.py {業務フォルダ} --text   # 各PDFの文字を表示する（目印を決めるとき用）
+    python3 sales_invoice_csv.py {業務フォルダ} --list               # claude/in/ のPDF（入力済_ 付きも）を表示する
+    python3 sales_invoice_csv.py {業務フォルダ} [ファイル名 …]       # 指定したPDF（省略時は claude/in/ のPDF全部）を読み、CSVを作る（PDFの名前は変えない）
+    python3 sales_invoice_csv.py {業務フォルダ} --done               # 前回CSVにしたPDFに 入力済_ を付ける
+    python3 sales_invoice_csv.py {業務フォルダ} --text [ファイル名 …] # PDFの文字を表示する（目印を決めるとき用）
+  ファイル名 = ユーザーが選んだPDF
 止まるとき（CSVは作らない）: [pdfplumber] [PDFなし] [目印] [科目] [STOP]
 """
 import csv
@@ -24,10 +26,12 @@ except ImportError:
 PLUGIN = Path(__file__).resolve().parent.parent  # プラグインのフォルダ
 TEMPLATE = PLUGIN / "templates" / "project" / "claude" / "tmp" / "tmp_MF仕訳帳インポート用.csv"  # MF仕訳帳インポートの列
 
-OPTIONS = ("--text", "--done")
+OPTIONS = ("--text", "--done", "--list")
 args = [a for a in sys.argv[1:] if a not in OPTIONS]
 TEXT_ONLY = "--text" in sys.argv[1:]
 MARK_DONE = "--done" in sys.argv[1:]
+LIST_ONLY = "--list" in sys.argv[1:]
+NAMES = args[1:]  # 読むPDFの名前（省略時は claude/in/ のPDF全部）
 ROOT = Path(args[0] if args else ".").expanduser().resolve()  # 業務フォルダ
 IN_DIR = str(ROOT / "claude" / "in")
 OUT_DIR = str(ROOT / "claude" / "out")
@@ -117,14 +121,22 @@ def mark_done():
     if gone:
         raise SystemExit(f"[STOP] claude/in/ に見当たらないPDFがあります（名前を変えていません）: {'、'.join(gone)}")
     for n in names:
+        if n.startswith(DONE):
+            continue
         os.rename(os.path.join(IN_DIR, n), os.path.join(IN_DIR, DONE + n))
         print(f"入力済: claude/in/{DONE + n}")
     LAST.unlink()
 
 
 def pdfs():
-    return sorted(p for p in glob.glob(os.path.join(IN_DIR, "*")) if p.lower().endswith(".pdf")
-                  and not os.path.basename(p).startswith(DONE))
+    found = sorted(p for p in glob.glob(os.path.join(IN_DIR, "*")) if p.lower().endswith(".pdf"))
+    if not NAMES:
+        return found
+    have = {os.path.basename(p): p for p in found}
+    gone = [n for n in NAMES if n not in have]
+    if gone:
+        raise SystemExit(f"[STOP] claude/in/ に無いPDFを指定しました（PDF以外は読みません）: {'、'.join(gone)}")
+    return [have[n] for n in dict.fromkeys(NAMES)]
 
 
 def text_of(path):
@@ -184,15 +196,17 @@ def main():
         return
     files = pdfs()
     if not files:
-        raise SystemExit(f"[PDFなし] claude/in/ に読むPDFがありません（{DONE} で始まるものは読みません）")
+        raise SystemExit("[PDFなし] claude/in/ にPDFがありません")
+    if LIST_ONLY:
+        print("claude/in/ のPDF:")
+        for i, p in enumerate(files, 1):
+            print(f"  {i}. {os.path.basename(p)}")
+        return
     if TEXT_ONLY:
         for p in files:
             print(f"===== {os.path.basename(p)} =====\n{text_of(p)}\n")
         return
 
-    dup = [os.path.basename(p) for p in files if os.path.exists(os.path.join(IN_DIR, DONE + os.path.basename(p)))]
-    if dup:
-        raise SystemExit(f"[STOP] 同じ名前の {DONE} 付きPDFが既にあります（二重に取り込むおそれ）: {'、'.join(dup)}")
     if not SETTINGS.exists():
         SETTINGS.parent.mkdir(parents=True, exist_ok=True)
         SETTINGS.write_text(SETTINGS_INIT, encoding="utf-8")

@@ -1,24 +1,29 @@
 # cloud-acct
 
-経理などの業務を [Claude Code](https://claude.com/claude-code) で行うためのプラグイン。業務フォルダを決まった設計で作り、業務ごとの手順をスキルとして足していける。売上請求書PDFから MF仕訳帳インポートCSVを作るスキル付き。
+経理などの業務を [Claude Code](https://claude.com/claude-code) で行うためのプラグイン。業務フォルダを決まった設計で作り、業務ごとの手順をスキルとして足していける。売上請求書PDFから MF仕訳帳インポートCSV、通帳の画像・PDFから MF自動連携インポートCSVを作るスキル付き。
 
 - 対応: macOS（Windows は現在未対応です）
 - 必要なもの: Claude Code、python3（入れ方は [プラグインの README](plugins/cloud-acct/README.md)）
 
 ## 入れ方
 
-ターミナルで次を実行し、Claude Code（アプリ）を再起動する。
+Claude アプリ（デスクトップ版）で次のとおりにする（ターミナルは使わない）。
+
+1. 左のメニューの「プラグイン」を開く
+2. 右上の「追加」→「マーケットプレイスを追加」→「リポジトリから追加」を選ぶ
+3. `andou0/cloud-acct-plugin` と入力して「同期」を押す
+4. 「Cloud acct」が出たら「このコンピューターに追加」を押し、確認の画面で「続ける」を押す
+5. 新しいセッションの入力欄で `/` を打ち、`cloud-acct:new-project` が候補に出れば完了（出なければアプリを再起動する）
+
+新しい版が出たら、「プラグイン」→「Skills」→「Cloud acct」を開き、右上の「更新」を押す（押したあとに始めたセッションから新しい版になる）。
+
+ターミナルで入れるときは次のとおり。
 
 ```bash
-# マーケットプレイスを登録する
+# マーケットプレイスを登録して、プラグインを入れる
 claude plugin marketplace add andou0/cloud-acct-plugin
-# プラグインを入れる
 claude plugin install cloud-acct@cloud-acct
-```
-
-新しい版が出たら、次で更新する（終わったら再起動）。
-
-```bash
+# 新しい版に更新する（終わったらアプリを再起動）
 claude plugin marketplace update cloud-acct
 claude plugin update cloud-acct@cloud-acct
 ```
@@ -27,7 +32,8 @@ claude plugin update cloud-acct@cloud-acct
 
 1. 業務用の空のフォルダを Claude Code で開き、「新しい業務フォルダを作って」と伝える（`/cloud-acct:new-project`）
 2. 売上請求書のPDFを `claude/in/` に置き、「請求書からMFの仕訳を作って」と伝える（`/cloud-acct:sales-invoice`）。初回は読み取り方と科目を質問して決め、`claude/settings/売上請求書.md` に残す
-3. その会社だけの業務は「〇〇の業務をスキルにして」と伝えると、Claude が業務フォルダにスキルを作る
+3. 通帳の画像・PDF（入出金明細書のPDFも）を `claude/in/` に置き、「通帳からMF自動連携用のCSVを作って」と伝える（`/cloud-acct:bank-statement`）。残高を1行ずつ検算してから、MFの「連携サービスから入力」で取り込むCSVを作る
+4. その会社だけの業務は「〇〇の業務をスキルにして」と伝えると、Claude が業務フォルダにスキルを作る
 
 スキルの詳しい説明は [plugins/cloud-acct/README.md](plugins/cloud-acct/README.md)。
 
