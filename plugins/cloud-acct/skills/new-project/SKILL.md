@@ -5,7 +5,7 @@ description: "新しい会社・業務フォルダを、決まったディレク
 
 # 新規プロジェクトの作成
 
-> プラグインのテンプレート（`${CLAUDE_PLUGIN_ROOT}/templates/project/`）の中身（`CLAUDE.md`・`.claude/`・`claude/`）を今の作業フォルダにコピーする。ID・パスワードの準備はしない（ログインが要る業務を初めて行うときに `login-setup` スキルで行う）（設計はテンプレートの `CLAUDE.md`「ディレクトリ設計」）
+> プラグインのテンプレート（`${CLAUDE_PLUGIN_ROOT}/templates/project/`）の中身（`CLAUDE.md`・`.claude/`・`claude/`）を今の作業フォルダにコピーする。ID・パスワードの準備はしない（設計はテンプレートの `CLAUDE.md`「ディレクトリ設計」）
 
 1. 今の作業フォルダ（Claude Code を起動したフォルダ）を業務フォルダとし、そこに作る（ユーザーには聞かない）
 2. 業務フォルダに `CLAUDE.md`・`.claude/skills/`・`claude/` のどれかが既にあれば、何も作らず停止してユーザーに報告する（上書きしない。`.claude/settings.local.json` だけなら Claude Code が許可の保存で作ったものなので、止めずに残す）
