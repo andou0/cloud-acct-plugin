@@ -181,6 +181,9 @@ def show_rows(by_file):
             o = f"{r['out']:,}" if r["out"] else ""
             n = f"{r['in']:,}" if r["in"] else ""
             print(f"| {i} | {r['date']:%Y/%m/%d} | {r['memo'].replace('|', '｜')} | {o} | {n} | {r['bal']:,} |")
+    # この表示はユーザーに見えないため、Claude に表を書かせてから聞かせる（ファイルが1つ・画像だけのときに表を飛ばしたため）
+    print("\n[次にすること] ユーザーにはこの表示が見えません。上の表（ファイル名の行から表の最後まで。全ファイル分）を、"
+          "そのままチャットに書いてから、行の質問を AskUserQuestion で聞いてください。表を書かずに聞かないでください")
 
 
 def write_csvs(by_file):
