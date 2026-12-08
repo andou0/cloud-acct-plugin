@@ -54,6 +54,4 @@ Windows では `python -m pip install pdfplumber`。
 
 普通預金のスキルは、文字の入ったPDFなら `pdfplumber` で文字を読み、無ければ（画像・スキャンしたPDF）Claude が画像として読む。`pdfplumber` が無くても使える。
 
-ID・パスワードは、ログインする業務を初めて実行したときに出る入力画面で本人が入力する（`.env` はそのときに作られる）。プラグインにも Claude にも認証情報は含めない。
-
 ライセンス: MIT（リポジトリの `LICENSE`）。無保証で、作ったCSVなどの内容は使う人が確かめる。
