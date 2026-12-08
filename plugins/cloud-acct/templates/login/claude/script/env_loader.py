@@ -23,7 +23,7 @@ def _read():
     """.env の {変数名: 値}（ファイルが無ければ空）"""
     data = {}
     if _ENV_FILE.exists():
-        for line in _ENV_FILE.read_text().split("\n"):
+        for line in _ENV_FILE.read_text(encoding="utf-8").split("\n"):
             line = line.strip()
             if line and not line.startswith('#') and '=' in line:
                 key, _, value = line.partition('=')
@@ -33,7 +33,7 @@ def _read():
 
 def _write(key, value):
     """.env の変数を書き換える（無ければ末尾に足す）。権限は 600。戻り値: "追加" / "更新\""""
-    lines = _ENV_FILE.read_text().split("\n") if _ENV_FILE.exists() else []
+    lines = _ENV_FILE.read_text(encoding="utf-8").split("\n") if _ENV_FILE.exists() else []
     hit = [i for i, l in enumerate(lines) if '=' in l and l.split('=', 1)[0].strip() == key]
     if len(hit) > 1:
         raise SystemExit(f"[STOP] {key} が .env に{len(hit)}行あります（本人に .env の整理を依頼する）")
@@ -45,7 +45,7 @@ def _write(key, value):
         lines.append(f"{key}={value}")
     _ENV_FILE.parent.mkdir(mode=0o700, exist_ok=True)
     tmp = _ENV_FILE.with_suffix(".env.tmp")
-    tmp.write_text("\n".join(lines) + "\n")
+    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
     os.chmod(tmp, 0o600)
     os.replace(tmp, _ENV_FILE)
     return "更新" if hit else "追加"

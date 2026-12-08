@@ -8,20 +8,17 @@ description: "新しい会社・業務フォルダを、決まったディレク
 > プラグインのテンプレート（`${CLAUDE_PLUGIN_ROOT}/templates/project/`）の中身（`CLAUDE.md`・`.claude/`・`claude/`）を今の作業フォルダにコピーする。ID・パスワードの準備はしない（設計はテンプレートの `CLAUDE.md`「ディレクトリ設計」）
 
 1. 今の作業フォルダ（Claude Code を起動したフォルダ）を業務フォルダとし、そこに作る（ユーザーには聞かない）
-2. 業務フォルダに `CLAUDE.md`・`.claude/skills/`・`claude/` のどれかが既にあれば、何も作らず停止してユーザーに報告する（上書きしない。`.claude/settings.local.json` だけなら Claude Code が許可の保存で作ったものなので、止めずに残す）
+2. スクリプトでテンプレートの中身を業務フォルダにコピーする（ユーザーには何も聞かない。`CLAUDE.md`・`.claude/skills/`・`claude/` のどれかが既にあれば、スクリプトが何も作らず `[STOP]` で止まる。`.claude/settings.local.json` だけなら Claude Code が許可の保存で作ったものなので、止めずに残す）
+   - `[STOP]`: 表示をそのまま伝えて止まる（上書きしない）
+   - python3 が無い: `sales-invoice` の SKILL.md の同じ項目と同じ案内をして止まる
+   - Windows では `python3` を読み替える（`sales-invoice` の SKILL.md の「python3 の読み替え」）
 
 ```bash
-# 既にあるものを「あり: 〇〇」と表示する（無いものは何も出ない。エラー終了しないよう最後に true）
-cd "{業務フォルダ}" && for f in CLAUDE.md .claude/skills claude .claude/settings.local.json; do [ -e "$f" ] && echo "あり: $f"; done; true
-```
-3. テンプレートの中身を業務フォルダにコピーする（ユーザーには何も聞かない）
-
-```bash
-# テンプレートの中身を業務フォルダへコピーする（既存ファイルは上書きしない: -n）
-cp -Rn "${CLAUDE_PLUGIN_ROOT}/templates/project/" "{業務フォルダ}/"
+# テンプレートの中身を業務フォルダへコピーする（既にあるファイルは上書きしない）
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/new_project.py" "{業務フォルダ}"
 ```
 
-4. 次の文面（外側の ```` の中身）を、言い換え・句読点の変更をせず一字一句そのまま表示して終了する（木の図はコードブロックのまま出す。残した既存の `settings.local.json` があれば、その行に「もとからあったものを残しました」と書き足す）
+3. 次の文面（外側の ```` の中身）を、言い換え・句読点の変更をせず一字一句そのまま表示して終了する（木の図はコードブロックのまま出す。残した既存の `settings.local.json` があれば、その行に「もとからあったものを残しました」と書き足す）
 
 ````markdown
 作成しました。
@@ -29,7 +26,7 @@ cp -Rn "${CLAUDE_PLUGIN_ROOT}/templates/project/" "{業務フォルダ}/"
 ```
 {作業フォルダ}/
 ├── CLAUDE.md             このフォルダでの Claude のルール・業務の目次
-├── .claude/              Finder では隠れていて見えません
+├── .claude/              Finder・エクスプローラーでは隠れていて見えません
 │   ├── skills/           業務の手順書（スキル）。業務ごとに1つ増えます
 │   └── settings.local.json   このフォルダだけで Claude に許可した操作
 └── claude/               Claude が使うファイルの置き場所
@@ -50,5 +47,5 @@ cp -Rn "${CLAUDE_PLUGIN_ROOT}/templates/project/" "{業務フォルダ}/"
 **※ チャットに書いた内容は、このパソコンと Anthropic のサーバーに保存されます。ID・パスワードなどの機密情報はチャットに書かないでください。**
 ````
 
-5. この会話で続けて作業するときは、Claude が作った `CLAUDE.md` を読んでから進める（次の会話からは自動で読み込まれる）。作った業務スキルが `/` の候補に出ないときは、同じフォルダで新しい会話を始めるよう伝える
-6. 新しい業務は `CLAUDE.md` の「全業務共通ルール」のとおり、`claude/tmp/tmp_SKILL.md` から `.claude/skills/{英語名}/SKILL.md` を作り、目次に1行足す
+4. この会話で続けて作業するときは、Claude が作った `CLAUDE.md` を読んでから進める（次の会話からは自動で読み込まれる）。作った業務スキルが `/` の候補に出ないときは、同じフォルダで新しい会話を始めるよう伝える
+5. 新しい業務は `CLAUDE.md` の「全業務共通ルール」のとおり、`claude/tmp/tmp_SKILL.md` から `.claude/skills/{英語名}/SKILL.md` を作り、目次に1行足す

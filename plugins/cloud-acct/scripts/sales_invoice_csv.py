@@ -18,6 +18,9 @@ import re
 import sys
 from pathlib import Path
 
+for _s in (sys.stdout, sys.stderr):  # Windows でも日本語・記号（⚠️ など）が文字化け・エラーにならないように
+    _s.reconfigure(encoding="utf-8")
+
 try:
     import pdfplumber
 except ImportError:
