@@ -174,10 +174,13 @@ def check(by_file, fs):
 def show_rows(by_file):
     for name, rows in by_file.items():
         rows = [r for r in rows if not r["carry"]]
-        print(f"===== {name}（{len(rows)}行）")
+        print(f"\n**{name}**（{len(rows)}行）\n")
+        print("| 行 | 日付 | 内容 | 出金 | 入金 | 残高 |")
+        print("| --: | -- | -- | --: | --: | --: |")
         for i, r in enumerate(rows, 1):
-            kind = f"出金 {r['out']:,}" if r["out"] else f"入金 {r['in']:,}"
-            print(f"  {i}. {r['date']:%Y/%m/%d} {r['memo']}  {kind}  残高 {r['bal']:,}")
+            o = f"{r['out']:,}" if r["out"] else ""
+            n = f"{r['in']:,}" if r["in"] else ""
+            print(f"| {i} | {r['date']:%Y/%m/%d} | {r['memo'].replace('|', '｜')} | {o} | {n} | {r['bal']:,} |")
 
 
 def write_csvs(by_file):
@@ -230,6 +233,13 @@ def main():
     if not SETTINGS.exists():
         SETTINGS.parent.mkdir(parents=True, exist_ok=True)
         SETTINGS.write_text(SETTINGS_INIT, encoding="utf-8")
+    elif "口座の一覧" in SETTINGS.read_text(encoding="utf-8"):
+        # 0.8.25 までの設定（口座の一覧・最終残高）は使わないので、今の形に書き直す（入力済_の答えは残す）
+        SETTINGS.write_text(SETTINGS_INIT.replace(": 未設定", f": {done_setting()}"), encoding="utf-8")
+        print("claude/settings/普通預金.md を今の形に書き直しました（口座の一覧・残高は使わなくなったため）")
+    old_last = ROOT / "claude" / "tmp" / "bank_statement_前回.csv"  # 0.8.25 までの記録
+    if old_last.exists():
+        old_last.unlink()
     if MODE == "--done":
         mark_done()
         return

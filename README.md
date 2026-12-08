@@ -2,7 +2,7 @@
 
 経理などの業務を [Claude Code](https://claude.com/claude-code) で行うためのプラグイン。業務フォルダを決まった設計で作り、業務ごとの手順をスキルとして足していける。売上請求書PDFから MF仕訳帳インポートCSV、通帳の画像・PDFから MF自動連携インポートCSVを作るスキル付き。
 
-- 対応: macOS（Windows は現在未対応です）
+- 対応: macOS・Windows
 - 必要なもの: Claude Code、python3（入れ方は [プラグインの README](plugins/cloud-acct/README.md)）
 
 ## 入れ方
@@ -15,7 +15,7 @@ Claude アプリ（デスクトップ版）で次のとおりにする（ター�
 4. 「Cloud acct」が出たら「このコンピューターに追加」を押し、確認の画面で「続ける」を押す（プラグインの画面に「開発者不明」と出るが、そのまま使える）
 5. 新しいセッションの入力欄で `/` を打ち、`cloud-acct:new-project` が候補に出れば完了（出なければアプリを再起動する）
 
-新しい版が出たら、「プラグイン」→「Skills」→「Cloud acct」を開き、右上の「更新」を押す（押したあとに始めたセッションから新しい版になる。押せないときは、すでに最新の版）。
+新しい版が出たら、「プラグイン」→「Skills」→「Cloud acct」を開き、右上の「更新」を押す（押したあとに始めたセッションから新しい版になる）。「更新」が押せないときは、その左の「…」→「アップデートを確認」を押してから「更新」を押す。
 
 ターミナルで入れるときは次のとおり。
 
@@ -32,7 +32,7 @@ claude plugin update cloud-acct@cloud-acct
 
 1. 業務用の空のフォルダを Claude Code で開き、「新しい業務フォルダを作って」と伝える（`/cloud-acct:new-project`）
 2. 売上請求書のPDFを `claude/in/` に置き、「請求書からMFの仕訳を作って」と伝える（`/cloud-acct:sales-invoice`）。初回は読み取り方と科目を質問して決め、`claude/settings/売上請求書.md` に残す
-3. 通帳の画像・PDF（入出金明細書のPDFも）を `claude/in/` に置き、「通帳からMF自動連携用のCSVを作って」と伝える（`/cloud-acct:bank-statement`）。残高を1行ずつ検算してから、MFの「連携サービスから入力」で取り込むCSVを作る
+3. 通帳の画像・PDF（入出金明細書のPDFも）を `claude/in/` に置き、「通帳からMF自動連携用のCSVを作って」と伝える（`/cloud-acct:bank-statement`）。残高を1行ずつ検算してから、MFの「連携サービスから入力」で取り込むCSVを作る（何行目から取り込むかを選べる）
 4. その会社だけの業務は「〇〇の業務をスキルにして」と伝えると、Claude が業務フォルダにスキルを作る
 
 スキルの詳しい説明は [plugins/cloud-acct/README.md](plugins/cloud-acct/README.md)。

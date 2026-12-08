@@ -16,6 +16,7 @@ import glob
 import os
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 for _s in (sys.stdout, sys.stderr):  # Windows でも日本語・記号（⚠️ など）が文字化け・エラーにならないように
@@ -135,11 +136,12 @@ def pdfs():
     found = sorted(p for p in glob.glob(os.path.join(IN_DIR, "*")) if p.lower().endswith(".pdf"))
     if not NAMES:
         return found
-    have = {os.path.basename(p): p for p in found}
-    gone = [n for n in NAMES if n not in have]
+    nfc = lambda s: unicodedata.normalize("NFC", s.strip())  # Mac のファイル名（濁点が別の文字）と指定した名前をそろえる
+    have = {nfc(os.path.basename(p)): p for p in found}
+    gone = [n for n in NAMES if nfc(n) not in have]
     if gone:
         raise SystemExit(f"[STOP] claude/in/ に無いPDFを指定しました（PDF以外は読みません）: {'、'.join(gone)}")
-    return [have[n] for n in dict.fromkeys(NAMES)]
+    return [have[nfc(n)] for n in dict.fromkeys(NAMES)]
 
 
 def text_of(path):
