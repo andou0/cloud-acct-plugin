@@ -26,19 +26,18 @@ python3 --version
 
 ### Windows
 
-Claude Code を Windows で使うには Git for Windows（https://git-scm.com/downloads/win）が要る（Claude Code がコマンドを実行するのに使う）。
-
 Python が入っているかは、PowerShell（スタートメニューで「PowerShell」と検索）で次を実行するとわかる。`Python 3.…` と出れば入っている。Microsoft Store が開く・「見つかりません」と出るときは入っていない。
 
 ```powershell
 python --version
 ```
 
-入っていなければ、https://www.python.org/downloads/ から Windows 用をダウンロードしてインストールする。
+入っていなければ、https://www.python.org/downloads/ の「Download Python install manager」からダウンロードして入れる。
 
-1. 最初の画面の下にある「Add python.exe to PATH」にチェックを入れる（入れないと Claude Code から使えない）
-2. 「Install Now」を押し、終わるまで待つ
-3. Claude Code を起動し直し、Claude に「もう一度やって」と伝える
+1. ダウンロードしたファイルを開いてインストールする
+2. PowerShell で `python` と打って Enter を押す。英語で質問が出たら、長いパスの許可は `y`、PATH への追加は `N`（どちらでも `python` は使える）、Python 本体（CPython）を入れるかは `Y` と答える（最初の1回だけ、本体のダウンロードに数分かかる）
+3. `>>>` と出たら入っている。`exit()` と打って PowerShell を閉じる
+4. Claude アプリを起動し直し、Claude に「もう一度やって」と伝える
 
 Windows では、スキルの手順の `python3` を Claude が `python`（無ければ `py`）に読み替えて実行する。
 
