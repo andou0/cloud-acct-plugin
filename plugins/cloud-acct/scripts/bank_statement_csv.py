@@ -7,7 +7,7 @@
     python3 bank_statement_csv.py {業務フォルダ} --list               # claude/in/ の画像・PDF（入力済_ 付きも）を表示する
     python3 bank_statement_csv.py {業務フォルダ} --text [ファイル名 …] # PDFの文字を表示する（pdfplumber が無ければ使わない）
     python3 bank_statement_csv.py {業務フォルダ} --check [ファイル名 …] # 読み取りCSVを検算し、取引の行を番号付きで表示する（CSVは作らない）
-    python3 bank_statement_csv.py {業務フォルダ} [ファイル名=行 …]    # 検算し、ファイルごとに「行」番目の取引から後をCSVにする（=行 を省くと1行目から）
+    python3 bank_statement_csv.py {業務フォルダ} [ファイル名=行 …]    # 検算し、ファイルごとに「行」番目の取引から後をCSVにする（=行 を省くと1行目から。=3-10 なら3〜10行目だけ）
     python3 bank_statement_csv.py {業務フォルダ} --done                # 設定が「付ける」なら、前回CSVにしたファイルに 入力済_ を付ける
 止まるとき（CSVは作らない）: [ファイルなし] [読み取りなし] [残高] [STOP]
 
@@ -33,12 +33,15 @@ args = [a for a in sys.argv[1:] if a not in OPTIONS]
 MODE = next((o for o in OPTIONS if o in sys.argv[1:]), "")
 ROOT = Path(args[0] if args else ".").expanduser().resolve()  # 業務フォルダ
 START = {}  # ファイル名(NFC) → 取り込む最初の行（取引の行の番号。繰越は数えない）
+END = {}  # ファイル名(NFC) → 取り込む最後の行（=3-10 のとき。無ければ最後まで）
 NAMES = []  # 通帳のファイルの名前（省略時は claude/in/ の画像・PDF全部）
 for _a in args[1:]:
-    _m = re.fullmatch(r"(.+)=(\d+)", _a)
+    _m = re.fullmatch(r"(.+)=(\d+)(?:-(\d+))?", _a)
     _n = _m[1] if _m else _a
     NAMES.append(_n)
     START[unicodedata.normalize("NFC", _n.strip())] = int(_m[2]) if _m else 1
+    if _m and _m[3]:
+        END[unicodedata.normalize("NFC", _n.strip())] = int(_m[3])
 IN_DIR = ROOT / "claude" / "in"
 OUT_DIR = ROOT / "claude" / "out"
 SETTINGS = ROOT / "claude" / "settings" / "普通預金.md"
@@ -181,7 +184,7 @@ def show_rows(by_file):
             o = f"{r['out']:,}" if r["out"] else ""
             n = f"{r['in']:,}" if r["in"] else ""
             print(f"| {i} | {r['date']:%Y/%m/%d} | {r['memo'].replace('|', '｜')} | {o} | {n} | {r['bal']:,} |")
-    print("\n何行目から取り込みますか？ ファイルごとに番号で書いてください（全部なら 1。途中からなら、MF に最後に入っている取引の次の行の番号。CSVにしないファイルは「やめる」）")
+    print("\n何行目から取り込みますか？ ファイルごとに番号で書いてください（全部なら 1。途中からなら、MF に最後に入っている取引の次の行の番号。途中までなら「3-10」のように。CSVにしないファイルは「やめる」）")
     # この表示はユーザーに見えないため、Claude に表を書かせてから聞かせる（ファイルが1つ・画像だけのときに表を飛ばしたため）
     # 選ぶ画面（AskUserQuestion）を使うと、表を書かずに選ぶ画面を出したため、チャットで聞く（0.8.34）
     print("\n[次にすること] ユーザーにはこの表示が見えません。上の表（ファイル名の行から表の最後まで。全ファイル分）と最後の問いを、"
@@ -197,7 +200,11 @@ def write_csvs(by_file):
         start = START.get(name, 1)
         if not 1 <= start <= len(rows):
             stop("STOP", f"{name}: 取り込む最初の行 {start} がありません（取引は {len(rows)}行）")
-        rows = rows[start - 1:]
+        end = END.get(name, len(rows))
+        if not start <= end <= len(rows):
+            stop("STOP", f"{name}: 取り込む最後の行 {end} がありません（{start}行目から・取引は {len(rows)}行）")
+        span = f"{start}〜{end}行目" if name in END else f"{start}行目から"
+        rows = rows[start - 1:end]
         stem = Path(name).stem.removeprefix(DONE)
         out = OUT_DIR / f"{stem}_MF自動連携.csv"  # 同じ名前があれば上書き
         with open(out, "w", encoding="utf-8-sig", newline="") as f:
@@ -212,7 +219,7 @@ def write_csvs(by_file):
         s_out = sum(int(r["出金額"] or 0) for r in saved)
         if (len(saved), s_in, s_out) != (len(rows), sum(r["in"] for r in rows), sum(r["out"] for r in rows)):
             stop("STOP", f"保存したCSV（claude/out/{out.name}）の件数・金額が読み取りと合いません")
-        print(f"保存: claude/out/{out.name}（{name}・{start}行目から {len(saved)}件・入金合計 {s_in:,}・出金合計 {s_out:,}・最終残高 {rows[-1]['bal']:,}）")
+        print(f"保存: claude/out/{out.name}（{name}・{span} {len(saved)}件・入金合計 {s_in:,}・出金合計 {s_out:,}・最終残高 {rows[-1]['bal']:,}）")
 
 
 def mark_done():
