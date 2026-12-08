@@ -181,19 +181,12 @@ def show_rows(by_file):
             o = f"{r['out']:,}" if r["out"] else ""
             n = f"{r['in']:,}" if r["in"] else ""
             print(f"| {i} | {r['date']:%Y/%m/%d} | {r['memo'].replace('|', '｜')} | {o} | {n} | {r['bal']:,} |")
+    print("\n何行目から取り込みますか？ ファイルごとに番号で書いてください（全部なら 1。途中からなら、MF に最後に入っている取引の次の行の番号。CSVにしないファイルは「やめる」）")
     # この表示はユーザーに見えないため、Claude に表を書かせてから聞かせる（ファイルが1つ・画像だけのときに表を飛ばしたため）
-    print("\n[次にすること] ユーザーにはこの表示が見えません。上の表（ファイル名の行から表の最後まで。全ファイル分）を、"
-          "そのままチャットに書いてから、行の質問を AskUserQuestion で聞いてください。表を書かずに聞かないでください")
-    # それでも表を飛ばしたときのために、行の一覧を選ぶ画面の質問文にも入れる
-    print("\n[行の質問] 次の文を、ファイルごとに AskUserQuestion の question にそのまま使う（行の一覧を省かない）")
-    for name, rows in by_file.items():
-        rows = [r for r in rows if not r["carry"]]
-        print(f"\n----- {name}")
-        print(f"{name}（{len(rows)}行）")
-        for i, r in enumerate(rows, 1):
-            kind = f"出金 {r['out']:,}" if r["out"] else f"入金 {r['in']:,}"
-            print(f"{i}. {r['date']:%m/%d} {r['memo']} {kind} 残高 {r['bal']:,}")
-        print("何行目から取り込みますか？ 全部なら「1行目から」。途中からなら、MF に最後に入っている取引の次の行の番号を「その他」に書いてください")
+    # 選ぶ画面（AskUserQuestion）を使うと、表を書かずに選ぶ画面を出したため、チャットで聞く（0.8.34）
+    print("\n[次にすること] ユーザーにはこの表示が見えません。上の表（ファイル名の行から表の最後まで。全ファイル分）と最後の問いを、"
+          "そのままチャットに書いて返信を終えてください。表を書かずに聞かないでください。選ぶ画面（AskUserQuestion）は使わないでください")
+
 
 def write_csvs(by_file):
     with open(TEMPLATE, encoding="utf-8-sig", newline="") as f:

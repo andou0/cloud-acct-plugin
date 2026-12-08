@@ -1,6 +1,6 @@
 {
   "name": "cloud-acct",
-  "version": "0.8.33",
+  "version": "0.8.34",
   "license": "MIT",
   "description": "Claude Code で仕事をするための業務フォルダ（CLAUDE.md・スキル・claude/script）を決まった設計で作る。売上請求書PDFからMF仕訳帳CSV、通帳の画像・PDFからMF自動連携インポートCSVを作るスキル付き",
   "author": { "name": "cloud-acct" },
