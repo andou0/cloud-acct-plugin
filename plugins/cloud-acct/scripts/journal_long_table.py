@@ -10,13 +10,12 @@
 止まるとき（縦持ちテーブルは作らない）:
     [ファイルなし] [ヘッダ] ヘッダが 27 列の仕訳帳CSVと違う（推測で読まない）
     [貸借] 取引No ごとの借方と貸方の合計が合わない
-    [期間] 年度の期間が開始仕訳・ファイル名から分からない（--start・--end で渡す）
+    [期間] 年度の期間が開始仕訳・仕訳の日付から分からない（--start・--end で渡す）
     [法人個人] 法人か個人か分からない（--法人・--個人 で渡す）
 警告（作る）: [重複?] 同じ日付・同じ行の仕訳が別の取引No にある（消すかはユーザーが決める）
     [標準に無い科目] MF の標準の科目に無い科目がある（科目区分が分からないので空にする。キャッシュフロー表では営業CF の「その他」）
 """
 import csv
-import re
 import sys
 import unicodedata
 from datetime import date, timedelta
@@ -94,7 +93,8 @@ def to_date(s):
 
 
 def period(path, rows, start=None, end=None):
-    """年度の期間: 引数 → 開始仕訳の日付（期首日）から 1 年 → ファイル名（仕訳データ_2026-05-01_2027-04-30）"""
+    """年度の期間: 引数 → 開始仕訳の日付（期首日）から 1 年 → 仕訳の日付の最初の月の初日〜最後の月の末日
+    （ファイル名は使わない。ユーザーが名前を変えることがあるため）"""
     if start and end:
         return to_date(start), to_date(end)
     op = [r for r in rows if r["MF仕訳タイプ"] == OPENING]
@@ -102,11 +102,12 @@ def period(path, rows, start=None, end=None):
         s = to_date(op[0]["取引日"])
         e = date(s.year + 1, s.month, s.day) - timedelta(days=1)
         return s, e
-    m = re.search(r"(\d{4})-(\d{2})-(\d{2})_(\d{4})-(\d{2})-(\d{2})", Path(path).stem)
-    if m:
-        g = [int(x) for x in m.groups()]
-        return date(*g[:3]), date(*g[3:])
-    stop("期間", "年度の期間が開始仕訳・ファイル名から分かりません。年度の最初の日と最後の日を聞いて --start yyyy/mm/dd --end yyyy/mm/dd で渡してください")
+    ds = [to_date(r["取引日"]) for r in rows if r["取引日"]]
+    if ds:
+        lo, hi = min(ds), max(ds)
+        nxt = date(hi.year + (hi.month == 12), hi.month % 12 + 1, 1)
+        return date(lo.year, lo.month, 1), nxt - timedelta(days=1)
+    stop("期間", "年度の期間が開始仕訳・仕訳の日付から分かりません。年度の最初の日と最後の日を聞いて --start yyyy/mm/dd --end yyyy/mm/dd で渡してください")
 
 
 def entity_of(rows, entity=None):
@@ -180,7 +181,8 @@ def build(root, path, entity=None, start=None, end=None):
             seen[key] = no
 
     outside = sorted({x["取引日"] for x in out if not (s <= to_date(x["取引日"]) <= e)})
-    info = {"期間": (s, e), "法人個人": ent, "仕訳帳の行": len(rows), "縦持ちの行": len(out), "仕訳": len(sums),
+    ds = [to_date(r["取引日"]) for r in rows if r["取引日"]]
+    info = {"期間": (s, e), "仕訳の日付": (min(ds), max(ds)) if ds else (s, e), "法人個人": ent, "仕訳帳の行": len(rows), "縦持ちの行": len(out), "仕訳": len(sums),
             "借方合計": sum(x["金額"] for x in out if x["貸借"] == "借方"),
             "貸方合計": sum(x["金額"] for x in out if x["貸借"] == "貸方"),
             "未実現": len({x["取引No"] for x in out if x["MF仕訳タイプ"] == "未実現"}),

@@ -134,7 +134,7 @@ def label(name, entity):
     return "経費等の支払" if (entity == "個人" and name == "販管費等の支払") else name
 
 
-def write_excel(agg, dest, source, company=""):
+def write_excel(agg, dest, dates, company=""):
     try:
         from openpyxl import Workbook
         from openpyxl.chart import BarChart, LineChart, Reference
@@ -164,18 +164,18 @@ def write_excel(agg, dest, source, company=""):
     plain_font = Font(color=INK)
     gray = PatternFill("solid", fgColor=GRAY)
     thin = Side(style="thin", color=LINE)
-    # 列: A 余白、B 科目（狭い。名前は C へはみ出して見える）、C 補助科目、D から月・合計・平均（ユーザーが直した Excel の幅）
-    NAME, SUB, FIRST = 2, 3, 4
+    # 列: A 余白、B 区分、C 項目、D 科目、E 補助科目、F から月・合計・平均。字下げは空白でなく列で取る（B〜D は狭く、名前は右の列へはみ出して見える。ユーザーが直した Excel の幅）
+    NAME, SUB, FIRST = 2, 5, 6
     LAST = FIRST + n + 1  # 平均の列
 
     s, e = agg["period"]
     ws.cell(1, NAME, "キャッシュフロー表").font = Font(bold=True, size=13, color=INK)
     ws.cell(2, NAME, f"期間: {s:%Y/%m}〜{e:%Y/%m}").font = plain_font
-    # 右上の 1 行目に会社名、2 行目に元の仕訳帳CSV（例: 仕訳データ_2026-01-01_2026-12-31.csv → 「仕訳データ: 2026-01-01_2026-12-31」）（ユーザーが直した Excel の位置・大きさ）
+    # 右上の 1 行目に会社名、2 行目に仕訳帳CSVの最初と最後の取引日（例: 「仕訳データ: 2026-01-01_2026-12-31」。ファイル名は使わない。ユーザーが名前を変えることがあるため）（ユーザーが直した Excel の位置・大きさ）
     if company:
         co = ws.cell(1, LAST, company)
         co.font, co.alignment = Font(bold=True, size=11, color=INK), Alignment(horizontal="right", vertical="center")
-    src = ws.cell(2, LAST, "仕訳データ: " + (source[len("仕訳データ_"):] if source.startswith("仕訳データ_") else source))
+    src = ws.cell(2, LAST, f"仕訳データ: {dates[0]:%Y-%m-%d}_{dates[1]:%Y-%m-%d}")
     src.font, src.alignment = Font(size=10, color=INK), Alignment(horizontal="right")
     ws.row_dimensions[1].height = 16
     HEAD = 21  # 3〜19 行目はグラフ
@@ -190,9 +190,9 @@ def write_excel(agg, dest, source, company=""):
     r = HEAD + 1
 
     def put(name, values, level=0, font=plain_font, fill=None, dash=False, sub=False):
-        """1 行書く。補助科目（sub=True）は C 列に書く（B 列が狭いので、科目の下に字下げして見える）"""
+        """1 行書く。区分（level 0）は B、項目（1）は C、科目（2）は D、補助科目（sub=True）は E 列に書く（空白で字下げしない）"""
         nonlocal r
-        ws.cell(r, SUB if sub else NAME, name if sub else ("　" * level) + name)
+        ws.cell(r, SUB if sub else NAME + level, name)
         for i, m in enumerate(months if values is not None else []):
             ws.cell(r, FIRST + i, values.get(m, 0)).number_format = NUM
         if values is None:
@@ -220,7 +220,7 @@ def write_excel(agg, dest, source, company=""):
         return out
 
     def put_accounts(table, level):
-        """科目の行（補助科目があれば、その下に C 列で補助科目の行）"""
+        """科目の行（補助科目があれば、その下に E 列で補助科目の行）"""
         accs = {}
         for (acc, sub), vals in table.items():
             accs.setdefault(acc, {})[sub] = vals
@@ -261,9 +261,9 @@ def write_excel(agg, dest, source, company=""):
         put(title_ + "合計", sum_months(totals), 1, font=total_font, fill=gray)
     table_end = r - 1
 
-    ws.column_dimensions["A"].width = 2.33
-    ws.column_dimensions["B"].width = 2.33
-    ws.column_dimensions["C"].width = 20.83  # 130 ピクセル
+    for c in range(1, SUB):  # A〜C は 1、D は 0.83（10 ピクセル。幅×6＋5。ユーザーの指示）
+        ws.column_dimensions[get_column_letter(c)].width = 0.83 if c == SUB - 1 else 1
+    ws.column_dimensions[get_column_letter(SUB)].width = 19.33
     for c in range(FIRST, LAST + 1):
         ws.column_dimensions[get_column_letter(c)].width = 13
     ws.freeze_panes = ws.cell(HEAD + 1, FIRST)
@@ -333,8 +333,8 @@ def write_excel(agg, dest, source, company=""):
     bar.layout = Layout(manualLayout=ManualLayout(layoutTarget="inner", xMode="edge", yMode="edge", x=0.0454, y=0.1406, w=0.9454, h=0.7514))
     bar.graphical_properties = GraphicalProperties(ln=LineProperties(solidFill="F2F2F2"))  # 枠線は薄いグレー（ユーザーが直した Excel。白・背景1 の 5% 暗い色）
     bar.roundedCorners = False  # 角は丸くしない
-    # 大きさは cm で決めず、セルに合わせる: C3 の右寄り（縦軸の数字を C 列に出す）から平均の列の右端・表の見出しの 1 行上まで（位置はユーザーが直した Excel。単位は EMU）
-    ws.add_chart(bar, TwoCellAnchor(_from=AnchorMarker(col=SUB - 1, colOff=977900, row=2, rowOff=38100), to=AnchorMarker(col=LAST - 1, colOff=952500, row=HEAD - 2)))
+    # 大きさは cm で決めず、セルに合わせる: E3 の右寄り（縦軸の数字を E 列に出す）から平均の列の右端・表の見出しの 1 行上まで（位置はユーザーが直した Excel。単位は EMU）
+    ws.add_chart(bar, TwoCellAnchor(_from=AnchorMarker(col=SUB - 1, colOff=850900, row=2, rowOff=38100), to=AnchorMarker(col=LAST - 1, colOff=952500, row=HEAD - 2)))
 
     # 印刷: A4・横向き・横幅を 1 ページに収める（縦は何ページでも）。表の見出しの行を各ページにくり返す
     ws.print_area = f"B1:{get_column_letter(LAST)}{table_end}"
@@ -356,7 +356,7 @@ def verify_excel(dest, agg, lines):
     from openpyxl import load_workbook
     months, entity = agg["months"], agg["entity"]
     n = len(months)
-    NAME, FIRST, HEAD = 2, 4, 21
+    NAME, SUB, FIRST, HEAD = 2, 5, 6, 21
     names = [x for _, ns in section_items(entity) for x in ns]
     extra = sorted(set(agg["items"]) - set(names))
     if extra:
@@ -364,19 +364,24 @@ def verify_excel(dest, agg, lines):
     ws = load_workbook(dest).active
     rows, level1 = {}, []  # 名前 → 行の値（月ごと）。字下げ 1 段の行（区分の項目・合計）
     end = HEAD + 1
-    while ws.cell(end, NAME).value or ws.cell(end, NAME + 1).value:
+    def label_of(r):  # (列, 名前)。B 区分・C 項目・D 科目・E 補助科目
+        for c in range(NAME, SUB + 1):
+            if ws.cell(r, c).value not in (None, ""):
+                return c, str(ws.cell(r, c).value)
+        return None, ""
+    while label_of(end)[0]:
         end += 1
     bad, parsed, rows_top = [], [], {}
     for r in range(HEAD + 1, end):
-        raw = ws.cell(r, NAME).value or ""
+        col, name = label_of(r)
         vals = [ws.cell(r, FIRST + i).value or 0 for i in range(n)]
         tot = ws.cell(r, FIRST + n).value
         if isinstance(tot, (int, float)) and tot != sum(vals):  # 合計の列＝月の列の合計（期首・期末の「—」は除く）
             bad.append(f"{r} 行目の合計の列")
-        if raw.startswith("　") and not raw.startswith("　　"):
-            level1.append((raw[1:], vals))
-            rows.setdefault(raw[1:], vals)
-        parsed.append(("sub" if not raw else "acc" if raw.startswith("　　") else "top", raw.strip("　") or ws.cell(r, NAME + 1).value, vals))
+        if col == NAME + 1:
+            level1.append((name, vals))
+            rows.setdefault(name, vals)
+        parsed.append(("sub" if col == SUB else "acc" if col == NAME + 2 else "top", name, vals))
     # 補助科目の行の合計＝科目の行、科目の行の合計＝項目の行（入金額・出金額は科目の行が上、区分の項目は下）
     def add(a, b):
         return [x + y for x, y in zip(a, b)]
@@ -477,7 +482,7 @@ def main():
     jlt.report(info, long_path)
     agg = aggregate(lines, info, opening)
     dest = root / "claude" / "out" / f"{date.today():%Y%m%d}_キャッシュフロー_{path.stem}.xlsx"
-    write_excel(agg, dest, path.stem, kv.get("--会社名", ""))
+    write_excel(agg, dest, info["仕訳の日付"], kv.get("--会社名", ""))
     print(verify_excel(dest, agg, lines))
     print(f"キャッシュフロー表: {dest}")
 
