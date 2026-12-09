@@ -261,8 +261,8 @@ def write_excel(agg, dest, dates, company=""):
         put(title_ + "合計", sum_months(totals), 1, font=total_font, fill=gray)
     table_end = r - 1
 
-    for c in range(1, SUB):  # A〜C は 1、D は 0.83（10 ピクセル。幅×6＋5。ユーザーの指示）
-        ws.column_dimensions[get_column_letter(c)].width = 0.83 if c == SUB - 1 else 1
+    for c in range(1, SUB):  # A〜C は 1、D は 1.67（10 ピクセル。Mac の Excel で開いて測った値。ユーザーの指示）
+        ws.column_dimensions[get_column_letter(c)].width = 1.67 if c == SUB - 1 else 1
     ws.column_dimensions[get_column_letter(SUB)].width = 19.33
     for c in range(FIRST, LAST + 1):
         ws.column_dimensions[get_column_letter(c)].width = 13
