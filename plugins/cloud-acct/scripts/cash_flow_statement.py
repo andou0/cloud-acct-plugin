@@ -132,7 +132,7 @@ def label(name, entity):
     return "経費等の支払" if (entity == "個人" and name == "販管費等の支払") else name
 
 
-def write_excel(agg, dest, source):
+def write_excel(agg, dest, source, company=""):
     try:
         from openpyxl import Workbook
         from openpyxl.chart import BarChart, LineChart, Reference
@@ -169,9 +169,12 @@ def write_excel(agg, dest, source):
     s, e = agg["period"]
     ws.cell(1, NAME, "キャッシュフロー表").font = Font(bold=True, size=13, color=INK)
     ws.cell(2, NAME, f"期間: {s:%Y/%m}〜{e:%Y/%m}").font = plain_font
-    # 右上に元の仕訳帳CSV（例: 仕訳データ_2026-01-01_2026-12-31.csv → 「仕訳データ: 2026-01-01_2026-12-31」）
-    src = ws.cell(1, LAST, "仕訳データ: " + (source[len("仕訳データ_"):] if source.startswith("仕訳データ_") else source))
-    src.font, src.alignment = plain_font, Alignment(horizontal="right")
+    # 右上の 1 行目に会社名、2 行目に元の仕訳帳CSV（例: 仕訳データ_2026-01-01_2026-12-31.csv → 「仕訳データ: 2026-01-01_2026-12-31」）（ユーザーが直した Excel の位置・大きさ）
+    if company:
+        co = ws.cell(1, LAST, company)
+        co.font, co.alignment = Font(bold=True, size=11, color=INK), Alignment(horizontal="right", vertical="center")
+    src = ws.cell(2, LAST, "仕訳データ: " + (source[len("仕訳データ_"):] if source.startswith("仕訳データ_") else source))
+    src.font, src.alignment = Font(size=10, color=INK), Alignment(horizontal="right")
     ws.row_dimensions[1].height = 16
     HEAD = 21  # 3〜19 行目はグラフ
     heads = [f"{int(m[:4])}.{int(m[5:])}" for m in months] + ["合計", "平均"]
@@ -324,12 +327,12 @@ def write_excel(agg, dest, source):
     bar += line
     bar.legend.position = "t"
     bar.legend.overlay = False  # 凡例をグラフに重ねない
-    # 描く範囲を凡例の下から始める（自動の配置だと、上の点のラベルが凡例に重なるため）
-    bar.layout = Layout(manualLayout=ManualLayout(layoutTarget="inner", xMode="edge", yMode="edge", x=0.05, y=0.17, w=0.9, h=0.68))
-    bar.graphical_properties = GraphicalProperties(ln=LineProperties(solidFill="D9D9D9"))
+    # 描く範囲を凡例の下から始める（自動の配置だと、上の点のラベルが凡例に重なるため）。値はユーザーが直した Excel（右に空きを残さない）
+    bar.layout = Layout(manualLayout=ManualLayout(layoutTarget="inner", xMode="edge", yMode="edge", x=0.0454, y=0.1406, w=0.9454, h=0.7514))
+    bar.graphical_properties = GraphicalProperties(ln=LineProperties(solidFill="F2F2F2"))  # 枠線は薄いグレー（ユーザーが直した Excel。白・背景1 の 5% 暗い色）
     bar.roundedCorners = False  # 角は丸くしない
-    # 大きさは cm で決めず、D3 から平均の列の右端・表の見出しの 1 行上までに広げる（列・行の大きさが Excel の文字で変わっても、右と下に空きを残さない）
-    ws.add_chart(bar, TwoCellAnchor(_from=AnchorMarker(col=FIRST - 1, row=2), to=AnchorMarker(col=LAST, row=HEAD - 2)))
+    # 大きさは cm で決めず、セルに合わせる: C3 の右寄り（縦軸の数字を C 列に出す）から平均の列の右端・表の見出しの 1 行上まで（位置はユーザーが直した Excel。単位は EMU）
+    ws.add_chart(bar, TwoCellAnchor(_from=AnchorMarker(col=SUB - 1, colOff=977900, row=2, rowOff=38100), to=AnchorMarker(col=LAST - 1, colOff=952500, row=HEAD - 2)))
 
     # 印刷: A4・横向き・横幅を 1 ページに収める（縦は何ページでも）。表の見出しの行を各ページにくり返す
     ws.print_area = f"B1:{get_column_letter(LAST)}{table_end}"
@@ -362,7 +365,7 @@ def main():
             k, _, amt = v.partition("=")
             opening[jlt.nfc(k)] = jlt.to_int(amt)
     kv = {}
-    for k in ("--start", "--end"):
+    for k in ("--start", "--end", "--会社名"):
         if k in argv:
             i = argv.index(k)
             kv[k] = argv[i + 1]
@@ -380,7 +383,7 @@ def main():
     jlt.report(info, long_path)
     agg = aggregate(lines, info, opening)
     dest = root / "claude" / "out" / f"{date.today():%Y%m%d}_キャッシュフロー_{path.stem}.xlsx"
-    write_excel(agg, dest, path.stem)
+    write_excel(agg, dest, path.stem, kv.get("--会社名", ""))
     print(f"キャッシュフロー表: {dest}")
 
 
