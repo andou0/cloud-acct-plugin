@@ -10,6 +10,8 @@
     [openpyxl] Excel を書くライブラリが無い
     [期首] 開始仕訳が無い（最初の年度など）。現預金の科目ごとの期首残高をユーザーに聞き、--期首 現金=100000 普通預金=2000000 のように渡す
     [検算] 相手の行と消費税の合計が、現預金の増減と合わない仕訳がある
+    [検算] 保存した Excel を読み直して、月ごとの 営業＋投資＋財務＝増減額・期首残高＋増減額＝期末残高・入金額＋出金額＝増減額・
+           区分の項目の合計＝区分の合計・科目（補助科目）の合計＝項目の行・合計の列＝月の列の合計・期末残高＝仕訳帳の現預金の残高、のどれかが合わない。または表に出ない項目がある
 
 集計の決まり（mf-app のキャッシュフローのページと同じ）:
     直接法。現預金（科目区分「現金及び預金」）の動いた仕訳の相手の行を、按分せずそれぞれの金額で入金（貸方）・出金（借方）にする
@@ -349,6 +351,98 @@ def write_excel(agg, dest, source, company=""):
     wb.save(dest)
 
 
+def verify_excel(dest, agg, lines):
+    """保存した Excel を読み直して検算する。合わなければ [検算] で止まる。合えば報告の 1 行を返す"""
+    from openpyxl import load_workbook
+    months, entity = agg["months"], agg["entity"]
+    n = len(months)
+    NAME, FIRST, HEAD = 2, 4, 21
+    names = [x for _, ns in section_items(entity) for x in ns]
+    extra = sorted(set(agg["items"]) - set(names))
+    if extra:
+        jlt.stop("検算", f"表に出ない項目があります: {'・'.join(extra)}")
+    ws = load_workbook(dest).active
+    rows, level1 = {}, []  # 名前 → 行の値（月ごと）。字下げ 1 段の行（区分の項目・合計）
+    end = HEAD + 1
+    while ws.cell(end, NAME).value or ws.cell(end, NAME + 1).value:
+        end += 1
+    bad, parsed, rows_top = [], [], {}
+    for r in range(HEAD + 1, end):
+        raw = ws.cell(r, NAME).value or ""
+        vals = [ws.cell(r, FIRST + i).value or 0 for i in range(n)]
+        tot = ws.cell(r, FIRST + n).value
+        if isinstance(tot, (int, float)) and tot != sum(vals):  # 合計の列＝月の列の合計（期首・期末の「—」は除く）
+            bad.append(f"{r} 行目の合計の列")
+        if raw.startswith("　") and not raw.startswith("　　"):
+            level1.append((raw[1:], vals))
+            rows.setdefault(raw[1:], vals)
+        parsed.append(("sub" if not raw else "acc" if raw.startswith("　　") else "top", raw.strip("　") or ws.cell(r, NAME + 1).value, vals))
+    # 補助科目の行の合計＝科目の行、科目の行の合計＝項目の行（入金額・出金額は科目の行が上、区分の項目は下）
+    def add(a, b):
+        return [x + y for x, y in zip(a, b)]
+    zero = [0] * n
+    acc_sum, acc_name, acc_vals, sub_sum, has_sub, top = zero, None, None, zero, False, None
+    def close_acc():
+        if acc_name and has_sub and sub_sum != acc_vals:
+            bad.append(f"{acc_name}（補助科目の合計と合わない）")
+    for kind, name, vals in parsed:
+        if kind == "sub":
+            sub_sum, has_sub = add(sub_sum, vals), True
+            continue
+        close_acc()
+        if kind == "acc":
+            acc_sum, acc_name, acc_vals, sub_sum, has_sub = add(acc_sum, vals), name, vals, zero, False
+            continue
+        acc_name = None
+        if name in ("入金額", "出金額"):
+            if acc_sum != vals:
+                bad.append(f"{name}（科目の合計と合わない）")
+        elif top in {label(x, entity) for x in names} and acc_sum != rows_top[top]:
+            bad.append(f"{top}（科目の合計と合わない）")
+        top, acc_sum = name, zero
+        rows_top[name] = vals
+    close_acc()
+    if top in {label(x, entity) for x in names} and acc_sum != rows_top[top]:
+        bad.append(f"{top}（科目の合計と合わない）")
+    need = ["期首残高", "入金額", "出金額", "増減額", "期末残高"] + [t + "合計" for t, _ in SECTIONS]
+    missing = [x for x in need if x not in rows]
+    if missing:
+        jlt.stop("検算", f"Excel に {'・'.join(missing)} の行がありません")
+    # 区分の項目の合計＝区分の合計
+    cur = []
+    for name, vals in level1:
+        if name.endswith("キャッシュフロー合計"):
+            if [sum(v[i] for v in cur) for i in range(n)] != vals:
+                bad.append(f"{name}（項目の合計と合わない）")
+            cur = []
+        elif name in {label(x, entity) for x in names}:
+            cur.append(vals)
+    cf = [sum(rows[t + "合計"][i] for t, _ in SECTIONS) for i in range(n)]
+    for i, m in enumerate(months):
+        if cf[i] != rows["増減額"][i]:
+            bad.append(f"{m} 営業＋投資＋財務 {cf[i]:,} ≠ 増減額 {rows['増減額'][i]:,}")
+        if rows["期首残高"][i] + rows["増減額"][i] != rows["期末残高"][i]:
+            bad.append(f"{m} 期首残高＋増減額 ≠ 期末残高")
+        if rows["入金額"][i] + rows["出金額"][i] != rows["増減額"][i]:
+            bad.append(f"{m} 入金額＋出金額 ≠ 増減額")
+        if i and rows["期首残高"][i] != rows["期末残高"][i - 1]:
+            bad.append(f"{m} 期首残高 ≠ 前の月の期末残高")
+    # 期末残高＝縦持ちテーブルから現預金の科目ごとに足した残高（開始仕訳か --期首 の値から）
+    bal = {}
+    for (acc, _), v in agg["opening"].items():
+        bal[acc] = bal.get(acc, 0) + v
+    for x in lines:
+        if x["科目区分"] == CASH and x["MF仕訳タイプ"] != jlt.OPENING:
+            bal[x["勘定科目"]] = bal.get(x["勘定科目"], 0) + (x["金額"] if x["貸借"] == "借方" else -x["金額"])
+    closing = sum(bal.values())
+    if rows["期末残高"][-1] != closing:
+        bad.append(f"期末残高 {rows['期末残高'][-1]:,} ≠ 仕訳帳の現預金の残高 {closing:,}（"
+                   + "・".join(f"{k} {v:,}" for k, v in sorted(bal.items())) + "）")
+    if bad:
+        jlt.stop("検算", f"保存した Excel（{dest.name}）の数字が合いません。この Excel は使わないでください: " + "／".join(bad[:10]))
+    return f"検算: 営業＋投資＋財務＝増減額（{n}か月一致）・期首残高＋増減額＝期末残高・入金額＋出金額＝増減額・科目の合計＝項目・合計の列 一致・期末残高 {closing:,}（仕訳帳の現預金と一致）"
+
+
 def main():
     argv = sys.argv[1:]
     opening = None
@@ -384,6 +478,7 @@ def main():
     agg = aggregate(lines, info, opening)
     dest = root / "claude" / "out" / f"{date.today():%Y%m%d}_キャッシュフロー_{path.stem}.xlsx"
     write_excel(agg, dest, path.stem, kv.get("--会社名", ""))
+    print(verify_excel(dest, agg, lines))
     print(f"キャッシュフロー表: {dest}")
 
 
