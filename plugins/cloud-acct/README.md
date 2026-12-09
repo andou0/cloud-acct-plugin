@@ -5,6 +5,8 @@
 - `/cloud-acct:new-project` … 今のフォルダに業務フォルダの中身（CLAUDE.md・.claude/skills・claude/script・settings・in・out・tmp・archive）を作る。質問はしない
 - `/cloud-acct:sales-invoice` … 業務フォルダの `claude/in/` の売上請求書PDFから、MF仕訳帳インポートCSVを `claude/out/` に作る。読み取り方と科目は会社ごとに `claude/settings/売上請求書.md` に登録する（初回は質問して決める）。プラグインを更新すると手順は新しくなり、登録した設定はそのまま残る
 - `/cloud-acct:bank-statement` … 業務フォルダの `claude/in/` の通帳の画像・PDF（入出金明細書のPDFも）を Claude が読み取り、残高を1行ずつ検算して、MFの「連携サービスから入力」で取り込むCSVを `claude/out/` に作る（1ファイル＝1CSV。何行目から・何行目まで取り込むかを表を見て選ぶ）。科目は付けない（MF の自動仕訳ルールで付ける）
+- `/cloud-acct:journal-long-table` … 業務フォルダの `claude/in/` の MF の仕訳帳CSV（書き出し）を、借方・貸方を1行ずつにした縦持ちテーブルにして `claude/out/` に書き、貸借を検算する。MF の標準に無い科目（会社で足した科目）は聞かずに科目区分を空にする（キャッシュフロー表では営業CF の「その他」）
+- `/cloud-acct:cash-flow-statement` … MF の仕訳帳CSVから、科目内訳付きのキャッシュフロー表（月ごと・直接法・グラフ付きの Excel）を `claude/out/` に作る。未実現の仕訳も含む（MF のキャッシュフローレポートと同じ）。Excel を書くため Python の openpyxl を使う（無ければ入れるか聞く）
 - その会社だけの業務は「〇〇の業務をスキルにして」と伝えると、Claude が業務フォルダの `.claude/skills/` に作る（名前は英語。ひな形は `claude/tmp/tmp_SKILL.md`）
 
 必要なもの: macOS か Windows、Python 3。

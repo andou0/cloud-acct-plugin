@@ -55,6 +55,8 @@
 | ---- | ------ |
 | 売上請求書 MF仕訳帳CSV作成 | `cloud-acct:sales-invoice`（設定: `claude/settings/売上請求書.md`） |
 | 普通預金 MF自動連携インポートCSV作成 | `cloud-acct:bank-statement`（設定: `claude/settings/普通預金.md`） |
+| 仕訳帳の縦持ちテーブル作成 | `cloud-acct:journal-long-table` |
+| 科目内訳付きキャッシュフロー表の作成 | `cloud-acct:cash-flow-statement` |
 
 
 

@@ -8,7 +8,8 @@
     python3 bank_statement_csv.py {業務フォルダ} --text [ファイル名 …] # PDFの文字を表示する（pdfplumber が無ければ使わない）
     python3 bank_statement_csv.py {業務フォルダ} --check [ファイル名 …] # 読み取りCSVを検算し、取引の行を番号付きで表示する（CSVは作らない）
     python3 bank_statement_csv.py {業務フォルダ} [ファイル名=行 …]    # 検算し、ファイルごとに「行」番目の取引から後をCSVにする（=行 を省くと1行目から。=3-10 なら3〜10行目だけ）
-    python3 bank_statement_csv.py {業務フォルダ} --done                # 設定が「付ける」なら、前回CSVにしたファイルに 入力済_ を付ける
+    python3 bank_statement_csv.py {業務フォルダ} --done                # 設定が「付ける」なら、前回CSVにしたファイルに 入力済_ を付ける。読み取りCSV・前回の記録を消す
+    python3 bank_statement_csv.py {業務フォルダ} --clear               # 読み取りCSV・前回の記録を消す（CSVを作らずに終わるとき）
 止まるとき（CSVは作らない）: [ファイルなし] [読み取りなし] [残高] [STOP]
 
 読み取りCSV（claude/tmp/bank_statement_読み取り.csv。UTF-8）の列: ファイル,日付,内容,出金額,入金額,残高
@@ -28,7 +29,7 @@ for _s in (sys.stdout, sys.stderr):  # Windows でも日本語が文字化けし
 PLUGIN = Path(__file__).resolve().parent.parent  # プラグインのフォルダ
 TEMPLATE = PLUGIN / "templates" / "project" / "claude" / "tmp" / "tmp_MF自動連携インポート用.csv"  # MF自動連携インポートの列
 
-OPTIONS = ("--list", "--text", "--check", "--done")
+OPTIONS = ("--list", "--text", "--check", "--done", "--clear")
 args = [a for a in sys.argv[1:] if a not in OPTIONS]
 MODE = next((o for o in OPTIONS if o in sys.argv[1:]), "")
 ROOT = Path(args[0] if args else ".").expanduser().resolve()  # 業務フォルダ
@@ -47,6 +48,7 @@ OUT_DIR = ROOT / "claude" / "out"
 SETTINGS = ROOT / "claude" / "settings" / "普通預金.md"
 READ = ROOT / "claude" / "tmp" / "bank_statement_読み取り.csv"  # Claude が書く読み取りCSV
 LAST = ROOT / "claude" / "tmp" / "bank_statement_前回.txt"  # 前回CSVにしたファイル（--done で使い、使ったら消す）
+# 読み取りCSV（通帳の明細）・前回の記録（銀行名・支店名の入ったファイル名）は、作業が終わったら残さない（漏れのもとになるため）
 DONE = "入力済_"
 DONE_KEY = "ファイルに入力済_を付ける"  # 設定ファイルの行。値は 付ける・付けない・未設定
 EXTS = {".pdf", ".png", ".jpg", ".jpeg", ".heic", ".tif", ".tiff"}
@@ -236,7 +238,15 @@ def mark_done():
                 continue
             have[n].rename(IN_DIR / (DONE + have[n].name))
             print(f"入力済: claude/in/{DONE + n}")
-    LAST.unlink()
+    clear()
+
+
+def clear():
+    """読み取りCSV・前回の記録を消す"""
+    for p in (READ, LAST):
+        if p.exists():
+            p.unlink()
+            print(f"消した: claude/tmp/{p.name}")
 
 
 def main():
@@ -254,6 +264,9 @@ def main():
         old_last.unlink()
     if MODE == "--done":
         mark_done()
+        return
+    if MODE == "--clear":
+        clear()
         return
     fs = files()
     if not fs:
