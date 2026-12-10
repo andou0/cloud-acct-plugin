@@ -5,7 +5,7 @@ description: "仕訳帳の縦持ちテーブル作成。claude/in/ の MF の仕
 
 # 仕訳帳の縦持ちテーブル作成
 
-> 業務フォルダ（Claude Code を起動したフォルダ）の `claude/in/` の MF の仕訳帳CSVを、借方・貸方を 1 行ずつにした縦持ちテーブルにする。キャッシュフロー表（`cash-flow-statement`）などほかのスキルも同じスクリプト（`journal_long_table.py`）を使う
+> 業務フォルダ（Claude Code を起動したフォルダ）の `claude/in/` の MF の仕訳帳CSVを、借方・貸方を 1 行ずつにした縦持ちテーブルにする。キャッシュフロー表（`cash-flow-statement`）・資金繰り表（`cash-management-table`）などほかのスキルも同じスクリプト（`journal_long_table.py`）を使う
 
 - 入力: `claude/in/` の MF の仕訳帳CSV（MF クラウド会計の仕訳帳から書き出したもの。27 列・Shift_JIS・1 ファイル＝1 年度）。読むファイルはユーザーが選ぶ
 - 出力: `claude/out/{作成日 yyyymmdd}_縦持ち_{元のファイル名}.csv`（UTF-8。同じ日に作り直したら上書き。古い日のものは消さずに残す）

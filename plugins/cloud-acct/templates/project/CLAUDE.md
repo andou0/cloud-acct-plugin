@@ -57,6 +57,7 @@
 | 普通預金 MF自動連携インポートCSV作成 | `cloud-acct:bank-statement`（設定: `claude/settings/普通預金.md`） |
 | 仕訳帳の縦持ちテーブル作成 | `cloud-acct:journal-long-table` |
 | 科目内訳付きキャッシュフロー表の作成 | `cloud-acct:cash-flow-statement` |
+| 銀行提出用の資金繰り表の作成 | `cloud-acct:cash-management-table`（設定: `claude/settings/資金繰り表_{作成日}.md`） |
 
 
 
