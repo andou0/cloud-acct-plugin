@@ -7,7 +7,7 @@
 - `/cloud-acct:bank-statement` … 業務フォルダの `claude/in/` の通帳の画像・PDF（入出金明細書のPDFも）を Claude が読み取り、残高を1行ずつ検算して、MFの「連携サービスから入力」で取り込むCSVを `claude/out/` に作る（1ファイル＝1CSV。何行目から・何行目まで取り込むかを表を見て選ぶ）。科目は付けない（MF の自動仕訳ルールで付ける）
 - `/cloud-acct:journal-long-table` … 業務フォルダの `claude/in/` の MF の仕訳帳CSV（書き出し）を、借方・貸方を1行ずつにした縦持ちテーブルにして `claude/out/` に書き、貸借を検算する。MF の標準に無い科目（会社で足した科目）は聞かずに科目区分を空にする（キャッシュフロー表では営業CF の「その他」）
 - `/cloud-acct:cash-flow-statement` … MF の仕訳帳CSVから、科目内訳付きのキャッシュフロー表（月ごと・直接法・グラフ付きの Excel）を `claude/out/` に作る。未実現の仕訳も含む（MF のキャッシュフローレポートと同じ）。Excel を書くため Python の openpyxl を使う（無ければ入れるか聞く）
-- `/cloud-acct:cash-management-table` … MF の仕訳帳CSVから、銀行の書式（公庫の資金繰り表など。`claude/in/` の xlsx）の実績の列に、仕訳がある月を全部書き込んだ資金繰り表を `claude/out/` に作る（見出しは「【実績】{月}月」。書式は書き換えない）。どの科目をどの項目に入れるかは書式ごとに `claude/settings/資金繰り表_{作成日}.md` に決める（初回は Claude が素案を作り、ユーザーが直す）。保存した Excel を読み直して検算する。Python の openpyxl を使う
+- `/cloud-acct:cash-management-table` … MF の仕訳帳CSVから、銀行の書式（公庫の資金繰り表など。`claude/in/` の xlsx）の実績の列に、選んだ月（何月から何月）を書き込んだ資金繰り表を `claude/out/` に作る（見出しは「【実績】{月}月」。`claude/in/` ファイルをコピーして `claude/out/` に新たにファイルを作成する）。どの科目をどの項目に入れるかは書式ごとに `claude/settings/資金繰り表_{作成日}.md` に決める（使う設定は選ぶ。新しい書式は Claude が素案を作り、ユーザーが直す。設定の項目・行が書式と合わなければ止まる）。保存した Excel を読み直して検算する。Python の openpyxl を使う
 - その会社だけの業務は「〇〇の業務をスキルにして」と伝えると、Claude が業務フォルダの `.claude/skills/` に作る（名前は英語。ひな形は `claude/tmp/tmp_SKILL.md`）
 
 必要なもの: macOS か Windows、Python 3。

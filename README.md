@@ -34,7 +34,7 @@ claude plugin update cloud-acct@cloud-acct
 2. 売上請求書のPDFを `claude/in/` に置き、「請求書からMFの仕訳を作って」と伝える（`/cloud-acct:sales-invoice`）。初回は読み取り方と科目を質問して決め、`claude/settings/売上請求書.md` に残す
 3. 通帳の画像・PDF（入出金明細書のPDFも）を `claude/in/` に置き、「通帳からMF自動連携用のCSVを作って」と伝える（`/cloud-acct:bank-statement`）。残高を1行ずつ検算してから、MFの「連携サービスから入力」で取り込むCSVを作る（何行目から・何行目まで取り込むかを選べる）
 4. MF の仕訳帳から書き出したCSV（「エクスポート」→「MF形式」）を `claude/in/` に置き、「キャッシュフロー表を作って」と伝える（`/cloud-acct:cash-flow-statement`）。科目内訳付きのキャッシュフロー表（グラフ付きの Excel）を作る。未実現の仕訳も含む（MF のキャッシュフローレポートと同じ）。縦持ちテーブルだけ作るときは「仕訳帳を縦持ちにして」（`/cloud-acct:journal-long-table`）
-5. 仕訳帳CSVと銀行の資金繰り表の書式（xlsx。公庫の資金繰り表など）を `claude/in/` に置き、「資金繰り表を作って」と伝える（`/cloud-acct:cash-management-table`）。仕訳がある月を全部、書式の実績の列に書き込んだ Excel を作る。どの科目をどの項目に入れるかは、初回に Claude が素案を `claude/settings/資金繰り表_{作成日}.md` に作り、それを直して決める
+5. 仕訳帳CSVと銀行の資金繰り表の書式（xlsx。公庫の資金繰り表など）を `claude/in/` に置き、「資金繰り表を作って」と伝える（`/cloud-acct:cash-management-table`）。選んだ月（何月から何月）を、書式の実績の列に書き込んだ Excel を作る（`claude/in/` ファイルをコピーして `claude/out/` に新たにファイルを作成する）。どの科目をどの項目に入れるかは、新しい書式のときに Claude が素案を `claude/settings/資金繰り表_{作成日}.md` に作り、それを直して決める。2回目からは使う設定を選ぶ
 6. その会社だけの業務は「〇〇の業務をスキルにして」と伝えると、Claude が業務フォルダにスキルを作る
 
 スキルの詳しい説明は [plugins/cloud-acct/README.md](plugins/cloud-acct/README.md)。
