@@ -8,6 +8,7 @@
 - `/cloud-acct:journal-long-table` … 業務フォルダの `claude/in/` の MF の仕訳帳CSV（書き出し）を、借方・貸方を1行ずつにした縦持ちテーブルにして `claude/out/` に書き、貸借を検算する。MF の標準に無い科目（会社で足した科目）は聞かずに科目区分を空にする（キャッシュフロー表では営業CF の「その他」）
 - `/cloud-acct:cash-flow-statement` … MF の仕訳帳CSVから、科目内訳付きのキャッシュフロー表（月ごと・直接法・グラフ付きの Excel）を `claude/out/` に作る。未実現の仕訳も含む（MF のキャッシュフローレポートと同じ）。Excel を書くため Python の openpyxl を使う（無ければ入れるか聞く）
 - `/cloud-acct:cash-management-table` … MF の仕訳帳CSVから、銀行の書式（公庫の資金繰り表など。`claude/in/` の xlsx）の実績の列に、選んだ月（何月から何月）を書き込んだ資金繰り表を `claude/out/` に作る（見出しは「【実績】{月}月」。`claude/in/` ファイルをコピーして `claude/out/` に新たにファイルを作成する）。どの科目をどの項目に入れるかは書式ごとに `claude/settings/資金繰り表_{作成日}.md` に決める（使う設定は選ぶ。新しい書式は Claude が素案を作り、ユーザーが直す。設定の項目・行が書式と合わなければ止まる）。保存した Excel を読み直して検算する。Python の openpyxl を使う
+- `/cloud-acct:rakuten-bulk-transfer` … 業務フォルダの `claude/in/` の支払請求書PDFから、取引先名・金額・請求日を Claude が読み取り、楽天銀行の総合振込でアップロードするCSV（Shift-JIS）と、MF仕訳帳インポートCSVを `claude/out/` に同時に作る（振込日は毎回選ぶ）。振込先の口座と科目は会社ごとに `claude/settings/支払先.md` に登録する（一覧に無い取引先は、初回にチャットで聞いて足す）。作ったCSVを読み直し、請求書の金額・振込CSVの金額・仕訳の借方・貸方の合計を検算する
 - その会社だけの業務は「〇〇の業務をスキルにして」と伝えると、Claude が業務フォルダの `.claude/skills/` に作る（名前は英語。ひな形は `claude/tmp/tmp_SKILL.md`）
 
 必要なもの: macOS か Windows、Python 3。
@@ -46,7 +47,7 @@ Windows では、スキルの手順の `python3` を Claude が `python`（無�
 
 ### pdfplumber
 
-売上請求書のスキルは、PDFの文字を読み取るのに `pdfplumber`（Python のライブラリ）を使う。入っていないときは、初めて使うときに Claude が入れてよいかを聞き、許可すると次のコマンドを実行する（自分でターミナルから実行してもよい）。
+売上請求書・楽天銀行の総合振込のスキルは、PDFの文字を読み取るのに `pdfplumber`（Python のライブラリ）を使う。入っていないときは、初めて使うときに Claude が入れてよいかを聞き、許可すると次のコマンドを実行する（自分でターミナルから実行してもよい）。
 
 ```bash
 python3 -m pip install pdfplumber
