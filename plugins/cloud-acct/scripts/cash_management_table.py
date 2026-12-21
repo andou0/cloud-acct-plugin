@@ -7,13 +7,13 @@
     python3 cash_management_table.py {業務フォルダ} --list
         # claude/in/ の仕訳帳CSV・書式の xlsx と、claude/settings/ の資金繰り表の設定を表示する
     python3 cash_management_table.py {業務フォルダ} --settings {書式.xlsx}
-        # claude/settings/資金繰り表_*.md を全部、先頭の引用の1行と、その書式と項目・行が同じか（[同じ]・[違う]）を付けて表示する。1つも無ければ [設定なし]
-    python3 cash_management_table.py {業務フォルダ} --draft {書式.xlsx} [--シート {名前}]
-        # 書式から項目と書き込む行を読み、対応表の素案を入れた設定ファイルを claude/settings/資金繰り表_{作成日 yyyymmdd}.md に作る
+        # claude/settings/ の資金繰り表の設定（資金繰り表(yyyymmdd更新).md と、0.8.46 より前の 資金繰り表_yyyymmdd.md）を全部、先頭の引用の1行と、その書式と項目・行が同じか（[同じ]・[違う]）を付けて表示する。1つも無ければ [設定なし]
+    python3 cash_management_table.py {業務フォルダ} --draft {書式.xlsx} --銀行 {銀行名} [--シート {名前}]
+        # 書式から項目と書き込む行を読み、対応表の素案を入れた設定ファイルを claude/settings/資金繰り表_{銀行名}({今日 yyyymmdd}更新).md に作る（銀行名はユーザーに聞いた名前。同じ名前があれば _2 を付ける）
     python3 cash_management_table.py {業務フォルダ} --items {設定.md}
         # 設定の項目（入出金・書き込む行）を表示する（チャットで「どの項目に入れるか」を聞くとき）
     python3 cash_management_table.py {業務フォルダ} --add-rule {設定.md} {項目} {勘定科目} [{補助科目}]
-        # 設定の対応表の「（ほか全部）」の行の上に1行足す（ユーザーがチャットで「〇〇は△△に」と言ったとき）
+        # 設定の対応表の「（ほか全部）」の行の上に1行足す（ユーザーがチャットで「〇〇は△△に」と言ったとき）。足したら設定の名前の日付を今日に変える（銀行名はそのまま）
     python3 cash_management_table.py {業務フォルダ} --months {仕訳帳.csv} {書式.xlsx} --設定 {設定.md} [--法人|--個人] [--start … --end …]
         # 年度・仕訳がある月と、書式に値が入っている月の列を表示する（書き込む月を聞く前に使う）
     python3 cash_management_table.py {業務フォルダ} {仕訳帳.csv} {書式.xlsx} --設定 {設定.md} --月 {月}-{月} [--法人|--個人] [--start yyyy/mm/dd --end yyyy/mm/dd] [--期首 金額]
@@ -24,6 +24,7 @@
     journal_long_table.py の [ファイルなし] [ヘッダ] [貸借] [期間] [法人個人]
     [書式] 書式の xlsx から実績・予定の見出しの行が見つからない・資金繰り表のシートが決まらない（--シート で渡す）
     [設定なし] 資金繰り表の設定ファイルが1つも無い（--draft で作る）
+    [銀行] --draft に --銀行 が無い
     [設定] 設定ファイルの書き方が読めない（行の番号・入出金・単位など）・設定の項目と行が書式と合わない
     [期首] 開始仕訳が無い（--期首 で年度の最初の日の現預金の合計を渡す）
     [月] 年度の月の数が、書式の月の列の数より多い・--月 が読めない・選んだ月に仕訳が無い月がある
@@ -242,16 +243,34 @@ def settings_dir(root):
     return Path(root) / "claude" / "settings"
 
 
-def write_settings(root, form, rules):
+# 資金繰り表_{銀行名}(yyyymmdd更新).md（0.8.46 より前は 資金繰り表_yyyymmdd.md）。yyyymmdd は Claude が書き換えた日
+SETTINGS_RE = re.compile(r"資金繰り表(?:_(?P<bank>[^()/\\]+?))?\(\d{8}更新\)(?:_\d+)?\.md|資金繰り表_\d{8}(?:_\d+)?\.md")
+BAD_NAME = str.maketrans({"/": "／", "\\": "＼", ":": "：", "*": "＊", "?": "？", '"': "”", "<": "＜", ">": "＞", "|": "｜", "(": "（", ")": "）"})
+
+
+def bank_of(path):
+    """設定ファイルの名前の銀行名（無ければ空）"""
+    m = SETTINGS_RE.fullmatch(jlt.nfc(Path(path).name))
+    return (m.group("bank") or "") if m else ""
+
+
+def new_settings_name(d, bank, keep=None):
+    """Claude が書き換えた日の名前 資金繰り表_{銀行名}(yyyymmdd更新).md（同じ名前のほかのファイルがあれば _2 … を付ける。keep はそのファイル自身）"""
+    stamp = f"{date.today():%Y%m%d}"
+    head = f"資金繰り表_{bank}" if bank else "資金繰り表"
+    dest, n = d / f"{head}({stamp}更新).md", 2
+    while dest.exists() and (keep is None or dest.resolve() != Path(keep).resolve()):
+        dest, n = d / f"{head}({stamp}更新)_{n}.md", n + 1
+    return dest
+
+
+def write_settings(root, form, rules, bank):
     d = settings_dir(root)
     d.mkdir(parents=True, exist_ok=True)
-    stamp = f"{date.today():%Y%m%d}"
-    dest, n = d / f"資金繰り表_{stamp}.md", 2
-    while dest.exists():
-        dest, n = d / f"資金繰り表_{stamp}_{n}.md", n + 1
+    dest = new_settings_name(d, bank)
     lines = [
         "# 資金繰り表の設定", "",
-        f"> {date.today():%Y/%m/%d} に書式「{form['書式のファイル']}」から Claude が作成", "",
+        f"> {bank} に出す書式「{form['書式のファイル']}」から {date.today():%Y/%m/%d} に Claude が作成", "",
         "cash-management-table（資金繰り表）が読む設定。違う所を直して保存する。上の引用の1行は、設定を選ぶ画面の説明に出る（書き換えてよい）", "",
         "## 書式", "",
         "> 書式の xlsx のどこに書くか。行は書式の行の番号、列は Excel の列の文字。単位は「円」か「千円」（千円は四捨五入）", "",
@@ -323,7 +342,7 @@ def read_settings(path):
 
 
 def settings_files(root):
-    return sorted(settings_dir(root).glob("資金繰り表_*.md"))
+    return sorted(f for f in settings_dir(root).glob("資金繰り表*.md") if SETTINGS_RE.fullmatch(jlt.nfc(f.name)))
 
 
 def quote_line(path):
@@ -778,6 +797,10 @@ def add_rule(path, item, account, sub=""):
     lines.insert(at, row)
     Path(path).write_text("\n".join(lines), encoding="utf-8")
     read_settings(path)  # 書いたあとも読めるか
+    new = new_settings_name(Path(path).parent, bank_of(path), keep=path)
+    if Path(path).resolve() != new.resolve():
+        Path(path).rename(new)
+        print(f"設定ファイルの名前を変えました: {Path(path).name} → {new.name}（このあとの --設定 には新しい名前を渡す）")
     print(f"足した行: {row}")
     print(f"（{hit['項目']} は {hit['入出金']} の項目。{'入金' if hit['入出金'] == IN else '出金'}の {account}{'／' + sub if sub else ''} だけが当たる）")
 
@@ -785,7 +808,7 @@ def add_rule(path, item, account, sub=""):
 def main():
     argv = sys.argv[1:]
     kv = {}
-    for k in ("--start", "--end", "--期首", "--シート", "--settings", "--draft", "--設定", "--月", "--items"):
+    for k in ("--start", "--end", "--期首", "--シート", "--settings", "--draft", "--設定", "--月", "--items", "--銀行"):
         if k in argv:
             i = argv.index(k)
             kv[k] = argv[i + 1]
@@ -827,8 +850,11 @@ def main():
         path = in_dir / kv["--draft"]
         if not path.exists():
             stop("ファイルなし", f"{path} がありません")
+        bank = jlt.nfc(kv.get("--銀行", "")).translate(BAD_NAME).strip()
+        if not bank:
+            stop("銀行", "どの銀行に出す書式かを --銀行 {銀行名} で渡してください（ユーザーに聞いた名前。設定ファイルの名前に入る）")
         form, items = read_form(path, kv.get("--シート"))
-        dest = write_settings(root, form, draft_rules(items))
+        dest = write_settings(root, form, draft_rules(items), bank)
         print(f"項目: {len(items)} 行（{'、'.join(i['項目'] for i in items)}）")
         print(f"設定: {dest}")
         return

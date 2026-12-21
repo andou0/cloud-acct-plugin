@@ -1,0 +1,5 @@
+銀行支店コード.csv の出典
+
+- 元の一覧: https://github.com/zengin-code/source-data（MIT License。元のデータ: http://ykaku.net/ginkokensaku/index.php）
+- 元の一覧の更新日: 20261207
+- 銀行の統廃合で古くなるので、ときどき作り直す
