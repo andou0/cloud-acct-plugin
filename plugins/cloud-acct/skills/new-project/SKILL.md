@@ -1,6 +1,6 @@
 ---
 name: new-project
-description: "新しい会社・業務フォルダを、決まったディレクトリ設計（直下に CLAUDE.md・.claude/skills、claude/ の中に script・in・out・tmp・archive）で作る。新規プロジェクト・新しい会社の業務を始めるときに使う"
+description: "新しい会社・業務フォルダを、決まったディレクトリ設計（直下に CLAUDE.md・.claude/skills、claude/ の中に script・in・out・tmp・archive）で作る。新規プロジェクト・新しい会社の業務を始めるときに使う。「新しい業務フォルダを作って」と言われたら使う"
 ---
 
 # 新規プロジェクトの作成
